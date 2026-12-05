@@ -75,13 +75,17 @@
 @endphp
 
 <div class="space-y-6 pb-12">
-    {{-- Navigation --}}
-    <div class="flex items-center gap-3">
-        <a href="{{ route('member.bookings.index') }}" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 hover:shadow-sm transition-all">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-        </a>
-        <h1 class="text-2xl font-black text-gray-900 tracking-tight">Detail Perjalanan</h1>
-    </div>
+    <x-page-header
+        variant="member"
+        eyebrow="Rincian Reservasi"
+        :title="'Detail Booking ' . $booking->booking_code"
+        :subtitle="$booking->room_type_name_snapshot . ' · ' . $booking->check_in->format('d M Y') . ' – ' . $booking->check_out->format('d M Y')"
+        :breadcrumbs="[
+            ['label' => 'Ringkasan', 'url' => route('member.dashboard')],
+            ['label' => 'Booking Saya', 'url' => route('member.bookings.index')],
+            ['label' => $booking->booking_code],
+        ]"
+    />
 
     {{-- Premium Status Header Card --}}
     <div class="bg-white rounded-3xl border border-gray-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden relative">
@@ -118,20 +122,20 @@
                             <p class="text-sm font-bold text-red-600">{{ $booking->payment_expires_at->translatedFormat('d M Y, H:i') }}</p>
                         </div>
                         <a href="{{ route('booking.pay', $booking->booking_code) }}"
-                           class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-500 hover:-translate-y-0.5 shadow-lg shadow-primary-600/30 transition-all active:scale-95">
+                           class="w-full sm:w-auto min-h-[44px] inline-flex justify-center items-center px-6 py-2.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition active:scale-[0.98]">
                             Selesaikan Pembayaran
                         </a>
                     @endif
 
                     @if($booking->status === BookingStatus::Confirmed || $booking->status === BookingStatus::Completed || $booking->payment_status === PaymentStatus::Paid)
                         <a href="{{ route('location') }}"
-                           class="w-full sm:w-auto inline-flex justify-center items-center px-5 py-3 border border-gray-200 text-gray-700 bg-white font-semibold rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all active:scale-95">
-                            <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                           class="w-full sm:w-auto min-h-[44px] inline-flex justify-center items-center px-5 py-2.5 border border-gray-300 text-gray-700 bg-white font-semibold rounded-xl hover:bg-gray-50 transition active:scale-[0.98]">
+                            <svg class="w-4 h-4 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                             Peta Lokasi
                         </a>
                         <a href="{{ route('booking.invoice', $booking->booking_code) }}"
                            download="invoice-{{ $booking->booking_code }}.pdf"
-                           class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 bg-gray-900 text-white font-bold rounded-xl hover:bg-black hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95">
+                           class="w-full sm:w-auto min-h-[44px] inline-flex justify-center items-center px-6 py-2.5 bg-forest-900 text-white font-semibold rounded-xl hover:bg-forest-800 transition active:scale-[0.98]">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             Unduh Invoice
                         </a>
@@ -139,7 +143,7 @@
 
                     @if($booking->status === BookingStatus::Expired || $booking->status === BookingStatus::Cancelled)
                         <a href="{{ route('home') }}#cari-kamar"
-                           class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-500 hover:-translate-y-0.5 shadow-lg shadow-primary-600/30 transition-all active:scale-95">
+                           class="w-full sm:w-auto min-h-[44px] inline-flex justify-center items-center px-6 py-2.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition active:scale-[0.98]">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             Cari Kamar Lagi
                         </a>

@@ -1,15 +1,20 @@
 @extends('layouts.member')
 
+@section('title', 'Ajukan Perubahan Booking')
+
 @section('content')
-<div class="max-w-4xl mx-auto space-y-6">
-    <div class="flex items-center gap-4">
-        <a href="{{ route('member.bookings.show', $booking) }}" class="p-2 hover:bg-slate-100 rounded-full transition-colors">
-            <svg class="w-6 h-6 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-        </a>
-        <h1 class="text-2xl font-bold text-slate-900">Ajukan Perubahan Booking</h1>
-    </div>
+<div class="max-w-4xl mx-auto space-y-6 pb-8">
+    <x-page-header
+        variant="member"
+        eyebrow="Perubahan Jadwal"
+        title="Ajukan Perubahan Booking"
+        :subtitle="'Kode Booking: ' . $booking->booking_code"
+        :breadcrumbs="[
+            ['label' => 'Booking Saya', 'url' => route('member.bookings.index')],
+            ['label' => $booking->booking_code, 'url' => route('member.bookings.show', $booking)],
+            ['label' => 'Ubah Jadwal'],
+        ]"
+    />
 
     @if(session('error'))
         <div class="bg-red-50 text-red-700 p-4 rounded-xl">

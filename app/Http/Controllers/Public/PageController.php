@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\PolicyVersion;
+use App\Models\Room;
 use App\Models\Setting;
 use Illuminate\View\View;
 
@@ -13,8 +14,9 @@ class PageController extends Controller
     {
         $content = Setting::get('general', 'about_content', '');
         $propertyName = Setting::get('general', 'property_name', 'Penginapan Kelapa Sawit');
+        $activeRoomCount = Room::where('is_active', true)->count();
 
-        return view('public.about', compact('content', 'propertyName'));
+        return view('public.about', compact('content', 'propertyName', 'activeRoomCount'));
     }
 
     public function location(): View

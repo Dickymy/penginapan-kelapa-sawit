@@ -3,27 +3,21 @@
 @section('title', 'Halaman Tidak Ditemukan - ' . \App\Models\Setting::get('general', 'property_name', 'Penginapan Kelapa Sawit'))
 
 @section('content')
-<section class="min-h-[70vh] flex items-center justify-center py-20">
-    <div class="max-w-xl mx-auto px-4 text-center">
-        <div class="relative w-full max-w-sm mx-auto mb-8">
-            <div class="absolute inset-0 bg-primary-100 rounded-full blur-3xl opacity-50"></div>
-            <img src="{{ asset('images/hero.jpg') }}" alt="404" class="relative w-full h-64 object-cover rounded-2xl shadow-xl shadow-primary-900/10 grayscale border-4 border-white">
-            <div class="absolute -bottom-6 -right-6 bg-white shadow-xl rounded-xl p-4 border border-gray-100">
-                <span class="text-5xl font-extrabold text-primary-600 block">404</span>
-            </div>
-        </div>
-        
-        <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Ups! Halaman Tidak Ditemukan</h1>
-        <p class="text-lg text-gray-600 mb-8 leading-relaxed">
-            Sepertinya Anda tersesat. Halaman yang Anda cari mungkin telah dipindahkan, dihapus, atau memang tidak pernah ada.
+<section class="bg-sand-50 min-h-[68vh] flex items-center justify-center py-16 sm:py-24 border-b border-sand-200/80">
+    <div class="max-w-lg mx-auto px-4 sm:px-6 text-center">
+        <p class="font-display text-6xl sm:text-7xl font-semibold text-primary-800 tracking-tight mb-4">404</p>
+        <div class="w-10 h-px bg-earth-600 mx-auto mb-5" aria-hidden="true"></div>
+
+        <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900 mb-3">Halaman Tidak Ditemukan</h1>
+        <p class="text-sm sm:text-base text-gray-600 mb-8 leading-relaxed text-pretty">
+            Alamat halaman yang Anda tuju tidak tersedia atau sudah berpindah. Silakan kembali ke beranda atau lihat daftar kamar yang tersedia.
         </p>
-        
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a href="{{ route('home') }}" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-3.5 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 hover:shadow-lg hover:shadow-primary-600/30 transition-all duration-300">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+            <a href="{{ route('home') }}" class="w-full sm:w-auto min-h-[44px] inline-flex justify-center items-center px-6 py-3 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition">
                 Kembali ke Beranda
             </a>
-            <a href="{{ route('rooms.index') }}" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-3.5 bg-white border border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-all duration-300">
+            <a href="{{ route('rooms.index') }}" class="w-full sm:w-auto min-h-[44px] inline-flex justify-center items-center px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-50 active:scale-[0.98] transition">
                 Lihat Kamar
             </a>
         </div>

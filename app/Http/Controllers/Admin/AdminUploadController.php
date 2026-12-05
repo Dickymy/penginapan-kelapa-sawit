@@ -19,7 +19,7 @@ class AdminUploadController extends Controller
 
         $request->validate([
             'file' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', "max:" . ($maxMb * 1024)],
-            'directory' => ['required', 'string', 'in:galleries,room-images,nearby-places'],
+            'directory' => ['required', 'string', 'in:galleries,room-images,nearby-places,settings'],
             'variants' => ['nullable', 'boolean'],
         ], [
             'file.required' => 'Pilih gambar untuk diunggah.',

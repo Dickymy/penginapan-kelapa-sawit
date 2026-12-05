@@ -1,11 +1,10 @@
-// Penginapan Kelapa Sawit — Progressive Web App Service Worker (v3)
-const CACHE_NAME = 'pks-cache-v3';
+// Penginapan Kelapa Sawit — Progressive Web App Service Worker (v4)
+const CACHE_NAME = 'pks-cache-v4';
 const PRECACHE_ASSETS = [
     '/',
     '/manifest.json',
     '/offline.html',
-    '/images/logo.webp',
-    '/images/hero.webp'
+    '/images/logo.webp'
 ];
 
 // Install: precache critical app shell assets

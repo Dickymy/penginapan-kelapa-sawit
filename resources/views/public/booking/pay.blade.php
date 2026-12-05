@@ -1,20 +1,41 @@
 @extends('layouts.public')
 
-@section('title', 'Pembayaran - ' . $booking->booking_code)
+@section('title', 'Pembayaran — ' . $booking->booking_code)
 
 @section('meta')
 <meta name="robots" content="noindex, nofollow">
 @endsection
 
+@section('head')
+<style>@view-transition { navigation: none; }</style>
+@endsection
+
 @section('content')
-<div class="max-w-2xl mx-auto px-4 py-8" x-data="paymentPage()">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">Pembayaran</h1>
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10" x-data="paymentPage()">
+    {{-- Progress Steps --}}
+    <nav class="mb-6" aria-label="Tahapan Pemesanan">
+        <p class="text-xs font-semibold uppercase tracking-wider text-primary-700 mb-2">Langkah 4 dari 4 &bull; Pembayaran</p>
+        <div class="flex items-center gap-1.5">
+            <div class="h-1.5 flex-1 rounded-full bg-primary-600"></div>
+            <div class="h-1.5 flex-1 rounded-full bg-primary-600"></div>
+            <div class="h-1.5 flex-1 rounded-full bg-primary-600"></div>
+            <div class="h-1.5 flex-1 rounded-full bg-primary-600"></div>
+        </div>
+        <ol class="hidden sm:flex justify-between text-xs text-gray-500 mt-2">
+            <li class="text-gray-700 font-medium">1. Pilih Kamar</li>
+            <li class="text-gray-700 font-medium">2. Data &amp; Ringkasan</li>
+            <li class="text-gray-700 font-medium">3. Konfirmasi</li>
+            <li class="text-primary-700 font-bold" aria-current="step">4. Pembayaran</li>
+        </ol>
+    </nav>
+
+    <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900 mb-5">Pembayaran</h1>
 
     {{-- Sandbox Indicator --}}
     @if(!config('midtrans.is_production'))
-    <div class="bg-orange-50 border border-orange-300 rounded-lg p-4 mb-6">
-        <div class="flex items-center gap-2">
-            <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div class="bg-orange-50 border border-orange-200 rounded-2xl p-4 mb-5">
+        <div class="flex items-start gap-2.5">
+            <svg class="w-5 h-5 text-orange-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
             </svg>
             <p class="text-sm font-medium text-orange-800">
@@ -25,66 +46,84 @@
     @endif
 
     {{-- Countdown --}}
-    @if($booking->payment_expires_at && $booking->payment_expires_at->isFuture())
-    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-        <div class="flex items-center gap-2">
-            <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    @if($booking->payment_expires_at)
+    <div x-show="!expired" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5">
+        <div class="flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <p class="text-sm text-yellow-800">
-                Selesaikan pembayaran dalam <span class="font-bold" x-text="countdown"></span>
+            <p class="text-sm text-amber-900">
+                Selesaikan pembayaran dalam <span class="font-bold font-mono" x-text="countdown">--:--</span>
+                <span class="text-xs text-amber-800 block sm:inline sm:ml-1">(hingga {{ $booking->payment_expires_at->translatedFormat('H:i') }} WITA)</span>
             </p>
         </div>
     </div>
+    <div x-show="expired" x-cloak class="bg-red-50 border border-red-200 rounded-2xl p-4 mb-5">
+        <p class="text-sm font-semibold text-red-800">Batas waktu pembayaran telah berakhir.</p>
+        <p class="text-xs text-red-700 mt-1">Silakan buat pemesanan baru untuk memeriksa ketersediaan kamar terbaru.</p>
+    </div>
     @endif
 
-    <div class="bg-white border border-gray-200 rounded-xl p-6 mb-6">
+    {{-- Payment Error Inline --}}
+    <div x-show="payError" x-cloak role="alert" class="bg-red-50 border border-red-200 rounded-2xl p-4 mb-5 text-sm text-red-800" x-text="payError"></div>
+
+    {{-- Summary Card --}}
+    <div class="bg-white border border-gray-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-5 sm:p-6 mb-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div>
-                <span class="text-gray-500">Kode Booking</span>
-                <p class="font-bold text-gray-900">{{ $booking->booking_code }}</p>
+            <div class="min-w-0">
+                <span class="text-xs text-gray-500">Kode Booking</span>
+                <p class="font-bold text-gray-900 font-mono mt-0.5 break-all">{{ $booking->booking_code }}</p>
             </div>
-            <div>
-                <span class="text-gray-500">Total Pembayaran</span>
-                <p class="font-bold text-primary-600 text-xl">Rp{{ number_format($payment->gross_amount, 0, ',', '.') }}</p>
+            <div class="min-w-0">
+                <span class="text-xs text-gray-500">Total Pembayaran</span>
+                <p class="font-extrabold text-primary-700 text-xl mt-0.5">Rp{{ number_format($payment->gross_amount, 0, ',', '.') }}</p>
             </div>
-            <div>
-                <span class="text-gray-500">Tipe Kamar</span>
-                <p class="font-medium text-gray-900">{{ $booking->room_type_name_snapshot }}</p>
+            <div class="min-w-0">
+                <span class="text-xs text-gray-500">Tipe Kamar</span>
+                <p class="font-semibold text-gray-900 mt-0.5 break-words">{{ $booking->room_type_name_snapshot }}</p>
             </div>
-            <div>
-                <span class="text-gray-500">Tanggal Menginap</span>
-                <p class="font-medium text-gray-900">{{ $booking->check_in->format('d M Y') }} — {{ $booking->check_out->format('d M Y') }}</p>
+            <div class="min-w-0">
+                <span class="text-xs text-gray-500">Tanggal Menginap</span>
+                <p class="font-semibold text-gray-900 mt-0.5">{{ $booking->check_in->translatedFormat('d M Y') }} &ndash; {{ $booking->check_out->translatedFormat('d M Y') }}</p>
             </div>
         </div>
     </div>
 
     <div class="text-center space-y-4">
-        <div>
-            <button @click="pay()" :disabled="loading"
-                    class="inline-flex items-center bg-primary-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-700 transition disabled:opacity-60 disabled:cursor-not-allowed">
+        <div x-show="!expired">
+            <button type="button" @click="pay()" :disabled="loading || expired"
+                    class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center bg-primary-600 text-white px-8 py-3.5 rounded-xl font-bold text-base hover:bg-primary-700 active:scale-[0.98] transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
                 <svg x-show="loading" x-cloak class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                <span x-show="!loading">Bayar Sekarang</span>
-                <span x-show="loading" x-cloak>Memproses pembayaran...</span>
+                <span x-show="!loading">Bayar Sekarang &bull; Rp{{ number_format($payment->gross_amount, 0, ',', '.') }}</span>
+                <span x-show="loading" x-cloak>Membuka jendela pembayaran...</span>
             </button>
-            <p class="mt-3 text-sm text-gray-500">Anda akan diarahkan ke halaman pembayaran Midtrans.</p>
+            <p class="mt-3 text-xs sm:text-sm text-gray-600 leading-relaxed max-w-md mx-auto">Pilih metode pembayaran resmi (QRIS, Transfer Bank / Virtual Account, atau E-Wallet) pada jendela pembayaran aman.</p>
+        </div>
+
+        <div x-show="expired" x-cloak>
+            <a href="{{ route('home') }}#cari-kamar"
+               class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center bg-primary-600 text-white px-8 py-3.5 rounded-xl font-bold text-base hover:bg-primary-700 active:scale-[0.98] transition shadow-sm">
+                Cari Kamar &amp; Pesan Ulang
+            </a>
         </div>
 
         @if(!config('midtrans.is_production'))
-        <div class="pt-4 border-t border-gray-100 max-w-md mx-auto">
-            <form action="{{ route('booking.simulate-payment', $booking->booking_code) }}" method="POST">
+        <div x-show="!expired" class="pt-5 border-t border-gray-100 max-w-md mx-auto" x-data="{ simSubmitting: false }">
+            <form action="{{ route('booking.simulate-payment', $booking->booking_code) }}" method="POST" @submit="simSubmitting = true">
                 @csrf
-                <button type="submit" class="inline-flex items-center text-orange-600 bg-orange-50 hover:bg-orange-100 px-6 py-2.5 rounded-lg font-medium transition text-sm">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button type="submit" :disabled="simSubmitting"
+                        class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-6 py-2.5 rounded-xl font-semibold transition text-sm disabled:opacity-60 cursor-pointer">
+                    <svg class="w-4 h-4 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
-                    Bypass Pembayaran (Uji Coba Cepat)
+                    <span x-show="!simSubmitting">Simulasi Pembayaran Lunas (Mode Uji Coba)</span>
+                    <span x-show="simSubmitting" x-cloak>Memproses simulasi...</span>
                 </button>
             </form>
-            <p class="mt-2 text-xs text-orange-700 opacity-80">Tombol ini hanya muncul di mode Sandbox/Local untuk mempercepat pengujian Anda.</p>
+            <p class="mt-2 text-xs text-orange-700">Tombol ini hanya tampil di mode Uji Coba untuk simulasi pembayaran.</p>
         </div>
         @endif
     </div>
@@ -101,20 +140,27 @@
     function paymentPage() {
         return {
             loading: false,
-            countdown: '',
-            expiresAt: new Date('{{ $booking->payment_expires_at->toIso8601String() }}'),
+            expired: false,
+            payError: '',
+            countdown: '--:--',
+            timerId: null,
+            expiresAt: {{ $booking->payment_expires_at ? "new Date('" . $booking->payment_expires_at->toIso8601String() . "')" : 'null' }},
             
             init() {
-                this.updateCountdown();
-                setInterval(() => this.updateCountdown(), 1000);
+                if (this.expiresAt) {
+                    this.updateCountdown();
+                    this.timerId = setInterval(() => this.updateCountdown(), 1000);
+                }
             },
 
             updateCountdown() {
-                const now = new Date();
-                const diff = this.expiresAt - now;
+                if (!this.expiresAt) return;
+                const diff = this.expiresAt - new Date();
                 
                 if (diff <= 0) {
                     this.countdown = '00:00';
+                    this.expired = true;
+                    if (this.timerId) clearInterval(this.timerId);
                     return;
                 }
                 
@@ -124,17 +170,19 @@
             },
 
             pay() {
+                if (this.expired || this.loading) return;
+                this.payError = '';
                 this.loading = true;
                 snap.pay('{{ $snapToken }}', {
-                    onSuccess: (result) => {
+                    onSuccess: () => {
                         window.location.href = '{{ route("booking.finish", $booking->booking_code) }}';
                     },
-                    onPending: (result) => {
+                    onPending: () => {
                         window.location.href = '{{ route("booking.finish", $booking->booking_code) }}';
                     },
-                    onError: (result) => {
+                    onError: () => {
                         this.loading = false;
-                        window.location.href = '{{ route("booking.finish", $booking->booking_code) }}';
+                        this.payError = 'Pembayaran gagal diproses. Silakan coba kembali atau pilih metode pembayaran lain.';
                     },
                     onClose: () => {
                         this.loading = false;

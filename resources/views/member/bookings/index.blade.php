@@ -3,26 +3,26 @@
 @section('title', 'Booking Saya')
 
 @section('content')
-<div class="space-y-8 pb-8">
-    {{-- Page Header --}}
-    <div class="bg-gradient-to-r from-gray-900 to-gray-800 rounded-3xl p-8 sm:p-10 text-white shadow-xl relative overflow-hidden">
-        <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl"></div>
-        <div class="absolute bottom-0 right-10 w-32 h-32 bg-primary-500 opacity-20 rounded-full blur-2xl"></div>
-        
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div>
-                <h1 class="text-3xl sm:text-4xl font-black tracking-tight mb-2">Riwayat Perjalanan</h1>
-                <p class="text-gray-300 text-sm sm:text-base">Kelola dan pantau semua pemesanan kamar Anda di satu tempat.</p>
-            </div>
-            
-            @if($tab === 'active')
-            <a href="{{ route('home') }}#cari-kamar" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-xl font-semibold shadow-lg shadow-primary-600/30 hover:bg-primary-500 hover:scale-105 active:scale-95 transition-all">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Pesan Kamar
+<div class="space-y-6 pb-8">
+    <x-page-header
+        variant="member"
+        eyebrow="Reservasi Member"
+        title="Riwayat Perjalanan"
+        subtitle="Pantau pemesanan kamar aktif, riwayat menginap, dan unduh invoice Anda."
+        :breadcrumbs="[
+            ['label' => 'Ringkasan', 'url' => route('member.dashboard')],
+            ['label' => 'Booking Saya'],
+        ]">
+        @if($tab === 'active')
+        <x-slot:actions>
+            <a href="{{ route('home') }}#cari-kamar"
+               class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>Pesan Kamar</span>
             </a>
-            @endif
-        </div>
-    </div>
+        </x-slot:actions>
+        @endif
+    </x-page-header>
 
     {{-- Custom Tabs --}}
     <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-gray-100 flex overflow-x-auto hide-scrollbar">
@@ -52,7 +52,7 @@
     {{-- Booking Cards --}}
     <div class="space-y-5">
         @forelse($bookings as $booking)
-        <div class="group bg-white rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 p-6 sm:p-8 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden relative"
+        <div class="group bg-white rounded-2xl border border-gray-200/80 p-5 sm:p-7 hover:border-gray-300 transition-colors cursor-pointer overflow-hidden relative"
              x-data
              @click="window.location.href = '{{ route('member.bookings.show', $booking) }}'">
              
@@ -162,24 +162,23 @@
             </div>
             
             @if($tab === 'active')
-                <h3 class="text-2xl font-black text-gray-900 mb-2">Belum ada perjalanan</h3>
-                <p class="text-gray-500 max-w-sm mx-auto mb-8">Waktunya merencanakan liburan Anda! Temukan kamar terbaik untuk menginap bersama kami.</p>
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-                    <a href="{{ route('home') }}#cari-kamar" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-gray-900 text-white rounded-xl font-bold shadow-lg hover:bg-black hover:-translate-y-0.5 active:scale-95 transition-all">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <h3 class="font-display text-xl sm:text-2xl font-semibold text-gray-900 mb-2">Belum ada perjalanan aktif</h3>
+                <p class="text-sm sm:text-base text-gray-500 max-w-sm mx-auto mb-6">Pilih tanggal menginap untuk memeriksa kamar yang tersedia.</p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a href="{{ route('home') }}#cari-kamar" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         Cari Kamar Sekarang
                     </a>
-                    <a href="{{ route('member.claim.index') }}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-bold hover:bg-gray-50 hover:text-gray-900 transition-all">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    <a href="{{ route('member.claim.index') }}" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-white text-gray-700 border border-gray-300 rounded-xl text-sm font-semibold hover:bg-gray-50 transition">
                         Klaim Booking
                     </a>
                 </div>
             @elseif($tab === 'completed')
-                <h3 class="text-2xl font-black text-gray-900 mb-2">Belum ada riwayat selesai</h3>
-                <p class="text-gray-500 max-w-sm mx-auto">Setiap kenangan menginap Anda yang telah berlalu akan tersimpan dengan rapi di sini.</p>
+                <h3 class="font-display text-xl sm:text-2xl font-semibold text-gray-900 mb-2">Belum ada riwayat selesai</h3>
+                <p class="text-sm sm:text-base text-gray-500 max-w-sm mx-auto">Pemesanan kamar yang telah selesai akan tercatat rapi di halaman ini.</p>
             @else
-                <h3 class="text-2xl font-black text-gray-900 mb-2">Tidak ada pembatalan</h3>
-                <p class="text-gray-500 max-w-sm mx-auto">Sempurna! Anda belum pernah memiliki riwayat pemesanan yang dibatalkan.</p>
+                <h3 class="font-display text-xl sm:text-2xl font-semibold text-gray-900 mb-2">Tidak ada pembatalan</h3>
+                <p class="text-sm sm:text-base text-gray-500 max-w-sm mx-auto">Belum ada riwayat pemesanan yang dibatalkan atau kedaluwarsa.</p>
             @endif
         </div>
         @endforelse

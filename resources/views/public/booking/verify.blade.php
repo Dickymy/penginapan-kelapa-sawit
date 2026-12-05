@@ -3,15 +3,17 @@
 @section('title', 'Cek Booking - Penginapan Kelapa Sawit')
 
 @section('content')
-<div class="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 py-12">
+<div class="bg-sand-50/50 py-10 sm:py-14">
+<div class="max-w-lg mx-auto px-4 sm:px-6 lg:px-8">
     {{-- Card --}}
-    <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-6 md:p-8">
-        <div class="text-center mb-6">
-            <div class="mx-auto w-12 h-12 bg-primary-50 rounded-full flex items-center justify-center mb-4">
-                <svg class="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    <div class="bg-white border border-gray-200/90 rounded-2xl p-6 md:p-8">
+        <div class="mb-6">
+            <div class="flex items-center gap-2.5 mb-2">
+                <span class="w-5 h-px bg-earth-600" aria-hidden="true"></span>
+                <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Verifikasi Tamu</span>
             </div>
-            <h1 class="text-2xl font-bold text-gray-900">Cek Status Booking</h1>
-            <p class="text-gray-500 text-sm mt-2">Masukkan kode booking dan data verifikasi Anda.</p>
+            <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Cek Status Booking</h1>
+            <p class="text-gray-600 text-sm mt-1.5 leading-relaxed">Masukkan kode booking dan data verifikasi Anda.</p>
         </div>
 
         {{-- Error Display --}}
@@ -108,5 +110,6 @@
             </div>
         </form>
     </div>
+</div>
 </div>
 @endsection

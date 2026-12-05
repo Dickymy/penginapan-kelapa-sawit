@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">Status Booking</h1>
+    <h1 class="font-display text-2xl font-semibold text-gray-900 mb-6">Status Booking</h1>
 
     {{-- Booking Card --}}
     <div class="bg-white border border-gray-100 rounded-2xl p-6 md:p-8 mb-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
@@ -66,7 +66,7 @@
         @if($booking->status === \App\Enums\BookingStatus::PendingPayment && $booking->is_hold_active)
             <div class="mt-4 pt-4 border-t border-gray-100">
                 <a href="{{ route('booking.pay', $booking->booking_code) }}"
-                   class="inline-flex items-center px-6 py-3 bg-primary-600 text-white font-bold text-sm rounded-xl hover:bg-primary-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary-600/30 transition-all duration-300">
+                   class="inline-flex items-center min-h-[44px] px-6 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-xl hover:bg-primary-700 active:scale-[0.98] transition">
                     Bayar Sekarang
                 </a>
             </div>
