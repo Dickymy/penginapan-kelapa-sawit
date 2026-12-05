@@ -212,7 +212,7 @@ class BookingWithPromotionTest extends TestCase
         // Verify that following redirect to confirmation page renders correctly
         $confirmationResponse = $this->get(route('booking.confirmation', $booking->booking_code));
         $confirmationResponse->assertStatus(200);
-        $confirmationResponse->assertSee('Booking Berhasil!');
+        $confirmationResponse->assertSee('Pesanan Dibuat — Menunggu Pembayaran');
         $confirmationResponse->assertSee($booking->booking_code);
     }
 
@@ -376,7 +376,7 @@ class BookingWithPromotionTest extends TestCase
         // Verify confirmation page renders without errors
         $confirmationResponse = $this->get(route('booking.confirmation', $booking->booking_code));
         $confirmationResponse->assertStatus(200);
-        $confirmationResponse->assertSee('Booking Berhasil!');
+        $confirmationResponse->assertSee('Booking Terkonfirmasi!');
         $confirmationResponse->assertSee('Reservasi Anda telah terkonfirmasi dan tidak memerlukan pembayaran lagi.');
         $confirmationResponse->assertSee('Terkonfirmasi');
     }

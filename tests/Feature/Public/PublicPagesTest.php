@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Public;
 
+use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,6 +17,46 @@ class PublicPagesTest extends TestCase
         $response = $this->get(route('home'));
         $response->assertStatus(200);
         $response->assertSee('Penginapan Kelapa Sawit');
+    }
+
+    public function test_home_renders_calm_hero_price_only_and_matching_cta_background(): void
+    {
+        Setting::set('contact', 'whatsapp', '081256971234');
+
+        $roomType = RoomType::create([
+            'name' => 'Standard',
+            'slug' => 'standard',
+            'capacity' => 2,
+            'bed_count' => 1,
+            'base_price' => 200000,
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        Room::create([
+            'room_type_id' => $roomType->id,
+            'code' => 'ST01',
+            'name' => 'Standard 01',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        $response = $this->get(route('home'));
+        $response->assertOk();
+        $response->assertSee('hero-rich-surface', false);
+        $response->assertSee('home-canvas', false);
+        $response->assertSee('hero-price-badge', false);
+        $response->assertSee('hero-cta-surface', false);
+        $response->assertDontSee('<pattern', false);
+        $response->assertDontSee('hero-depth-bg', false);
+        $response->assertDontSee('dawn-halo', false);
+        $response->assertSee('Mulai dari');
+        $response->assertSee('Rp200.000');
+        $response->assertDontSee('Ringkasan Properti');
+        $response->assertDontSee('Bangunan 1 Lantai');
+        $response->assertDontSee('14:00 WITA');
+        $response->assertDontSee('2 tamu');
+        $response->assertDontSee('hero-depth-canopy', false);
     }
 
     public function test_home_shows_active_room_types(): void

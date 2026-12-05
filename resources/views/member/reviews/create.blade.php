@@ -3,19 +3,20 @@
 @section('title', 'Tulis Ulasan')
 
 @section('content')
-<div class="mb-6">
-    <div class="flex items-center space-x-3 text-sm text-gray-500 mb-2">
-        <a href="{{ route('member.dashboard') }}" class="hover:text-primary-600 transition-colors">Dashboard</a>
-        <span>/</span>
-        <a href="{{ route('member.bookings.show', $booking) }}" class="hover:text-primary-600 transition-colors">Booking {{ $booking->booking_code }}</a>
-        <span>/</span>
-        <span class="text-gray-900 font-medium">Tulis Ulasan</span>
-    </div>
-    <h1 class="text-2xl font-bold text-gray-900">Tulis Ulasan</h1>
-    <p class="text-gray-600 mt-1">Bagikan pengalaman menginap Anda di {{ $booking->room_type_name_snapshot }}</p>
-</div>
+<div class="space-y-6 pb-8">
+    <x-page-header
+        variant="member"
+        eyebrow="Ulasan Tamu"
+        title="Tulis Ulasan"
+        :subtitle="'Bagikan pengalaman menginap Anda di ' . $booking->room_type_name_snapshot"
+        :breadcrumbs="[
+            ['label' => 'Ringkasan', 'url' => route('member.dashboard')],
+            ['label' => 'Booking ' . $booking->booking_code, 'url' => route('member.bookings.show', $booking)],
+            ['label' => 'Tulis Ulasan'],
+        ]"
+    />
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+<div class="bg-white rounded-2xl border border-gray-200/80 overflow-hidden">
     <form action="{{ route('member.reviews.store') }}" method="POST" class="p-6 md:p-8" x-data="{ rating: {{ old('rating', 5) }} }">
         @csrf
         <input type="hidden" name="booking_id" value="{{ $booking->id }}">
@@ -78,12 +79,13 @@
             @enderror
         </div>
 
-        <div class="flex justify-end space-x-4">
-            <a href="{{ route('member.dashboard') }}" class="px-6 py-2.5 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">Batal</a>
-            <button type="submit" class="px-6 py-2.5 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 transition-colors shadow-sm">
+        <div class="flex flex-col-reverse sm:flex-row justify-end gap-3">
+            <a href="{{ route('member.dashboard') }}" class="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition-colors">Batal</a>
+            <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 active:scale-[0.98] transition">
                 Kirim Ulasan
             </button>
         </div>
     </form>
+</div>
 </div>
 @endsection

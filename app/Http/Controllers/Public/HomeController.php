@@ -53,6 +53,7 @@ class HomeController extends Controller
         $galleryPhotos = Gallery::active()->ordered()->take(8)->get();
 
         $nearbyPlaces = \App\Models\NearbyPlace::active()->ordered()->take(4)->get();
+        $checkInTime = Setting::get('booking', 'check_in_time', config('booking.check_in_time', '14:00'));
 
         return view('public.home', compact(
             'roomTypes',
@@ -69,7 +70,8 @@ class HomeController extends Controller
             'galleryPhotos',
             'reviews',
             'faqs',
-            'nearbyPlaces'
+            'nearbyPlaces',
+            'checkInTime'
         ));
     }
 }

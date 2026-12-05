@@ -1,6 +1,7 @@
 @extends('layouts.public')
 
-@php $hideBottomNav = true; @endphp
+@section('footer_class', 'pb-24 lg:pb-0')
+@section('scroll_top_bottom', 'bottom-24 lg:bottom-8')
 
 @section('title', $roomType->name . ' — Penginapan Kelapa Sawit')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($roomType->description ?? 'Kamar ' . $roomType->name . ' di Penginapan Kelapa Sawit. Kapasitas hingga ' . $roomType->capacity . ' orang dengan fasilitas lengkap.'), 155))
@@ -26,19 +27,27 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 pb-28 lg:pb-12">
     {{-- Breadcrumb & Back Button --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <nav class="text-sm text-gray-500">
-            @if(request()->has(['check_in', 'check_out']))
-                <a href="{{ route('availability.search', request()->only(['check_in', 'check_out', 'guest_count'])) }}" class="hover:text-primary-600">Hasil Pencarian</a>
-            @else
-                <a href="{{ route('rooms.index') }}" class="hover:text-primary-600">Kamar</a>
-            @endif
-            <span class="mx-2">/</span>
-            <span class="text-gray-800">{{ $roomType->name }}</span>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb-list flex flex-wrap items-center text-xs sm:text-sm text-gray-600">
+                <li class="inline-flex items-center">
+                    <a href="{{ route('home') }}" class="hover:text-primary-700 hover:underline underline-offset-4">Beranda</a>
+                </li>
+                <li class="inline-flex items-center">
+                    @if(request()->has(['check_in', 'check_out']))
+                        <a href="{{ route('availability.search', request()->only(['check_in', 'check_out', 'guest_count'])) }}" class="hover:text-primary-700 hover:underline underline-offset-4">Hasil Pencarian</a>
+                    @else
+                        <a href="{{ route('rooms.index') }}" class="hover:text-primary-700 hover:underline underline-offset-4">Kamar</a>
+                    @endif
+                </li>
+                <li class="inline-flex items-center">
+                    <a href="{{ url()->current() }}" aria-current="page" class="font-semibold text-gray-900">{{ $roomType->name }}</a>
+                </li>
+            </ol>
         </nav>
 
         @if(request()->has(['check_in', 'check_out']))
         <a href="{{ route('availability.search', request()->only(['check_in', 'check_out', 'guest_count'])) }}" 
-           class="inline-flex items-center text-sm font-medium text-primary-600 hover:text-primary-800 bg-primary-50 hover:bg-primary-100 px-3 py-1.5 rounded-lg transition-colors">
+           class="inline-flex items-center justify-center min-h-[44px] text-sm font-semibold text-primary-700 hover:text-primary-800 bg-primary-50 hover:bg-primary-100 px-4 py-2.5 rounded-xl transition-colors">
             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             Kembali ke Hasil Pencarian
         </a>
@@ -130,19 +139,25 @@
                     </div>
                     @endforeach
 
+                    {{-- Subtle Mobile Zoom Hint --}}
+                    <div class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-xs font-medium pointer-events-none opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                        <span>Ketuk perbesar</span>
+                    </div>
+
                     @if($roomType->images->count() > 1)
                         {{-- Prev/Next Buttons --}}
-                        <button @click.stop.prevent="prevImage(true)" class="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-gray-800 shadow-md flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-200 hover:scale-110 focus:outline-none cursor-pointer" aria-label="Gambar sebelumnya">
-                            <svg class="w-5 h-5 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                        <button type="button" @click.stop.prevent="prevImage(true)" class="absolute left-2.5 md:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white active:scale-95 text-gray-800 shadow-md flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 transition-all duration-200 cursor-pointer" aria-label="Gambar sebelumnya">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
                         </button>
-                        <button @click.stop.prevent="nextImage(true)" class="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-gray-800 shadow-md flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-200 hover:scale-110 focus:outline-none cursor-pointer" aria-label="Gambar selanjutnya">
-                            <svg class="w-5 h-5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                        <button type="button" @click.stop.prevent="nextImage(true)" class="absolute right-2.5 md:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white active:scale-95 text-gray-800 shadow-md flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 transition-all duration-200 cursor-pointer" aria-label="Gambar selanjutnya">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                         </button>
 
                         {{-- Pagination Dots inside image --}}
-                        <div class="absolute bottom-4 left-0 right-0 flex justify-center gap-1.5 z-10">
+                        <div class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-10 pointer-events-none">
                             @foreach($roomType->images as $index => $image)
-                            <button @click.stop="setImage({{ $index }})" class="h-1.5 rounded-full transition-all duration-300 focus:outline-none shadow-sm cursor-pointer" :class="activeImage === {{ $index }} ? 'bg-white w-5' : 'bg-white/60 hover:bg-white/90 w-1.5'"></button>
+                            <span class="h-1.5 rounded-full transition-all duration-300 shadow-sm" :class="activeImage === {{ $index }} ? 'bg-white w-5' : 'bg-white/60 w-1.5'"></span>
                             @endforeach
                         </div>
                     @endif
@@ -214,28 +229,23 @@
 
             </div>
             @else
-            <div class="w-full h-72 md:h-96 relative flex flex-col items-center justify-center overflow-hidden rounded-2xl bg-gray-50 border border-gray-100">
-                {{-- Elegant Fallback Background --}}
-                <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80" 
-                     alt="Placeholder" 
-                     class="absolute inset-0 w-full h-full object-cover opacity-20 grayscale">
-                <div class="absolute inset-0 bg-gradient-to-t from-gray-200/90 to-gray-50/50"></div>
+            <div class="w-full h-72 md:h-96 relative flex flex-col items-center justify-center overflow-hidden rounded-2xl bg-sand-50 border border-sand-200/80">
                 <div class="relative z-10 flex flex-col items-center text-gray-400">
-                    <svg class="w-12 h-12 mb-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                    <span class="text-sm font-semibold uppercase tracking-wider">Foto Segera Hadir</span>
+                    <svg class="w-12 h-12 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Foto Kamar Belum Tersedia</span>
                 </div>
             </div>
             @endif
 
-            {{-- Mobile-only Room Header Card --}}
-            <div class="lg:hidden bg-white border border-gray-100 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+                {{-- Mobile-only Room Header Card --}}
+            <div class="lg:hidden bg-white border border-gray-200/85 rounded-2xl p-4 sm:p-5 space-y-3">
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-snug">{{ $roomType->name }}</h1>
+                    <h1 class="font-display text-xl sm:text-2xl font-semibold text-gray-900 tracking-[-0.015em] leading-snug">{{ $roomType->name }}</h1>
                     @if($roomType->review_count > 0)
                         <div class="flex items-center mt-1.5 text-sm">
                             <span class="font-bold text-gray-900 mr-2">{{ number_format($roomType->average_rating, 1) }}</span>
                             <x-star-rating :rating="$roomType->average_rating" size="4" />
-                            <a href="#ulasan" class="ml-2 text-xs text-primary-600 font-medium">({{ $roomType->review_count }} Ulasan)</a>
+                            <a href="#ulasan" class="ml-2 text-xs text-primary-700 font-semibold">({{ $roomType->review_count }} Ulasan)</a>
                         </div>
                     @else
                         <div class="mt-1 text-xs text-gray-500">Belum ada ulasan</div>
@@ -245,27 +255,27 @@
                 <div class="flex flex-wrap gap-2 text-xs">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-100 text-gray-700 font-medium whitespace-nowrap">
                         <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        Maks {{ $roomType->capacity }} Tamu
+                        Kapasitas {{ $roomType->capacity }} orang
                     </span>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-100 text-gray-700 font-medium whitespace-nowrap">
                         <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                        {{ $roomType->bed_count }} Kasur {{ $roomType->bed_type ?? '' }}
+                        {{ $roomType->bed_count }} tempat tidur {{ $roomType->bed_type ?? '' }}
                     </span>
                 </div>
 
-                <div class="pt-2.5 border-t border-gray-100 flex items-center justify-between gap-2">
+                <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                     <div class="min-w-0 flex-1">
-                        <p class="text-[11px] text-gray-500 font-medium">Mulai dari</p>
+                        <p class="text-xs text-gray-500 font-medium">Harga per malam</p>
                         <div class="flex items-baseline gap-1.5 flex-nowrap">
-                            <span class="text-xl sm:text-2xl font-black text-primary-600 whitespace-nowrap">Rp{{ number_format($roomType->base_price, 0, ',', '.') }}</span>
-                            <span class="text-xs text-gray-400 whitespace-nowrap">/ malam</span>
+                            <span class="text-xl sm:text-2xl font-black text-primary-700 whitespace-nowrap">Rp{{ number_format($roomType->base_price, 0, ',', '.') }}</span>
+                            <span class="text-xs text-gray-500 whitespace-nowrap">/ malam</span>
                         </div>
                     </div>
                     <a href="#form-pemesanan"
                        @click.prevent="document.getElementById('form-pemesanan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
-                       class="shrink-0 px-3.5 py-2 bg-primary-50 text-primary-700 text-xs font-bold rounded-xl border border-primary-200 hover:bg-primary-100 transition active:scale-95 whitespace-nowrap flex items-center gap-1 cursor-pointer">
-                        <span>Pesan Sekarang</span>
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                       class="shrink-0 min-h-[44px] px-4 py-2.5 bg-primary-50 text-primary-700 text-sm font-bold rounded-xl border border-primary-200 hover:bg-primary-100 transition active:scale-[0.98] whitespace-nowrap inline-flex items-center gap-1 cursor-pointer">
+                        <span>Pilih Tanggal</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                     </a>
                 </div>
             </div>
@@ -304,7 +314,7 @@
                         <div class="flex items-start justify-between mb-3">
                             <div>
                                 <div class="font-semibold text-gray-900">{{ $review->user->name }}</div>
-                                <div class="text-xs text-gray-500 mt-0.5">{{ $review->created_at->format('d M Y') }}</div>
+                                <div class="text-xs text-gray-500 mt-0.5">{{ $review->created_at->translatedFormat('d M Y') }}</div>
                             </div>
                             <div class="bg-white px-2 py-1 rounded border border-gray-200">
                                 <x-star-rating :rating="$review->rating" size="4" />
@@ -331,50 +341,60 @@
         {{-- Right: Info & CTA --}}
         <div>
             <div id="form-pemesanan"
-                 class="bg-white border-gray-100 border rounded-2xl shadow-[0_20px_50px_rgba(8,_112,_184,_0.07)] p-6 sticky top-6 space-y-4 scroll-mt-24">
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-800">{{ $roomType->name }}</h1>
-                    @if($roomType->review_count > 0)
-                        <div class="flex items-center mt-2 text-sm">
-                            <span class="font-bold text-gray-900 mr-2">{{ number_format($roomType->average_rating, 1) }}</span>
-                            <x-star-rating :rating="$roomType->average_rating" size="5" />
-                            <a href="#ulasan" class="ml-2 text-primary-600 hover:text-primary-800 transition-colors">
-                                ({{ $roomType->review_count }} Ulasan)
-                            </a>
+                 class="bg-white border-gray-100 border rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-5 sm:p-6 sticky top-24 space-y-4 scroll-mt-24">
+                {{-- Mobile Form Heading (avoid duplicating Room Header on mobile) --}}
+                <div class="lg:hidden">
+                    <h2 class="text-lg font-bold text-gray-900">Cek Ketersediaan &amp; Pesan</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">Pilih tanggal menginap dan jumlah tamu Anda.</p>
+                </div>
+
+                {{-- Desktop Room Summary inside Sidebar --}}
+                <div class="hidden lg:block space-y-4">
+                    <div>
+                        <h2 class="font-display text-2xl font-semibold text-gray-900">{{ $roomType->name }}</h2>
+                        @if($roomType->review_count > 0)
+                            <div class="flex items-center mt-2 text-sm">
+                                <span class="font-bold text-gray-900 mr-2">{{ number_format($roomType->average_rating, 1) }}</span>
+                                <x-star-rating :rating="$roomType->average_rating" size="5" />
+                                <a href="#ulasan" class="ml-2 text-primary-600 hover:text-primary-800 transition-colors">
+                                    ({{ $roomType->review_count }} Ulasan)
+                                </a>
+                            </div>
+                        @else
+                            <div class="mt-2 text-sm text-gray-500">Belum ada ulasan</div>
+                        @endif
+                    </div>
+
+                    <div class="space-y-2 text-sm text-gray-600">
+                        <div class="flex justify-between">
+                            <span>Kapasitas</span>
+                            <span class="font-medium text-gray-800">{{ $roomType->capacity }} orang</span>
                         </div>
-                    @else
-                        <div class="mt-2 text-sm text-gray-500">Belum ada ulasan</div>
-                    @endif
-                </div>
+                        <div class="flex justify-between">
+                            <span>Tempat Tidur</span>
+                            <span class="font-medium text-gray-800">{{ $roomType->bed_count }} tempat tidur {{ $roomType->bed_type ?? '' }}</span>
+                        </div>
+                    </div>
 
-                <div class="space-y-2 text-sm text-gray-600">
-                    <div class="flex justify-between">
-                        <span>Kapasitas</span>
-                        <span class="font-medium text-gray-800">{{ $roomType->capacity }} orang</span>
+                    <div class="border-t border-gray-100 pt-4">
+                        <p class="text-xs text-gray-500 font-medium mb-0.5">Harga per malam</p>
+                        <div class="flex items-baseline gap-1.5">
+                            <p class="text-3xl font-extrabold text-primary-700 whitespace-nowrap">Rp{{ number_format($roomType->base_price, 0, ',', '.') }}</p>
+                            <span class="text-sm text-gray-500">/ malam</span>
+                        </div>
                     </div>
-                    <div class="flex justify-between">
-                        <span>Tempat Tidur</span>
-                        <span class="font-medium text-gray-800">{{ $roomType->bed_count }} tempat tidur {{ $roomType->bed_type ?? '' }}</span>
-                    </div>
-                </div>
-
-                <div class="border-t border-gray-100 pt-5 mt-2">
-                    <p class="text-sm text-gray-500 mb-1">Harga per malam</p>
-                    <div class="flex items-center gap-2 mb-1 flex-wrap">
-                        <span class="text-xs font-bold text-white bg-red-500 px-1.5 py-0.5 rounded whitespace-nowrap">Hemat 20%</span>
-                        <span class="text-sm text-gray-400 line-through decoration-gray-300 whitespace-nowrap">Rp{{ number_format($roomType->base_price * 1.25, 0, ',', '.') }}</span>
-                    </div>
-                    <p class="text-3xl font-extrabold text-primary-600 whitespace-nowrap">Rp{{ number_format($roomType->base_price, 0, ',', '.') }}</p>
                 </div>
 
                 {{-- Booking Form --}}
-                <form :action="buttonConfig.action" method="GET" class="space-y-3 border-t pt-4"
+                <form :action="buttonConfig.action" method="GET" class="space-y-4 lg:border-t lg:border-gray-100 lg:pt-4"
                       x-data="{
                           submitting: false,
                           initialCheckIn: '{{ request('check_in', '') }}',
                           initialCheckOut: '{{ request('check_out', '') }}',
                           checkIn: '{{ request('check_in', date('Y-m-d')) }}',
                           checkOut: '{{ request('check_out', date('Y-m-d', strtotime('+1 day'))) }}',
+                          guestCount: {{ max(1, min(4, (int) request('guest_count', min(2, $roomType->capacity)))) }},
+                          baseCapacity: {{ (int) $roomType->capacity }},
                           isAvailableForSearch: {{ isset($isAvailableForSearch) ? ($isAvailableForSearch ? 'true' : 'false') : 'null' }},
                           error: '',
                           get isDateModified() {
@@ -384,10 +404,10 @@
                           get buttonConfig() {
                               if (!this.isDateModified && this.isAvailableForSearch === true) {
                                   return { 
-                                      text: 'Lanjut ke Pembayaran', 
+                                      text: 'Lanjut Isi Data Pemesanan', 
                                       action: '{{ route('booking.checkout') }}', 
                                       disabled: false,
-                                      class: 'bg-primary-600 text-white hover:bg-primary-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary-600/30 disabled:opacity-60'
+                                      class: 'bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-60'
                                   };
                               }
                               if (!this.isDateModified && this.isAvailableForSearch === false) {
@@ -395,32 +415,42 @@
                                       text: 'Kamar Tidak Tersedia', 
                                       action: 'javascript:void(0)', 
                                       disabled: true,
-                                      class: 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                      class: 'bg-gray-200 text-gray-500 cursor-not-allowed'
                                   };
                               }
                               return { 
                                   text: 'Cek Ketersediaan', 
                                   action: '{{ route('availability.search') }}', 
                                   disabled: false,
-                                  class: 'bg-primary-600 text-white hover:bg-primary-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary-600/30 disabled:opacity-60'
+                                  class: 'bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-60'
                               };
                           },
                           adjustCheckOut() {
-                              const next = new Date(this.checkIn);
+                              if (!this.checkIn) return;
+                              const next = new Date(this.checkIn + 'T00:00:00');
+                              if (Number.isNaN(next.getTime())) return;
                               next.setDate(next.getDate() + 1);
-                              this.checkOut = next.toISOString().split('T')[0];
-                          }
+                              const y = next.getFullYear();
+                              const m = String(next.getMonth() + 1).padStart(2, '0');
+                              const d = String(next.getDate()).padStart(2, '0');
+                              const minOut = `${y}-${m}-${d}`;
+                              if (!this.checkOut || this.checkOut <= this.checkIn) {
+                                  this.checkOut = minOut;
+                              }
+                          },
+                          incrementGuest() { if (this.guestCount < 4) this.guestCount++; },
+                          decrementGuest() { if (this.guestCount > 1) this.guestCount--; }
                       }"
                       @submit.prevent="
                           error = '';
-                          if (!checkIn) { error = 'Pilih tanggal check-in'; return; }
-                          if (!checkOut) { error = 'Pilih tanggal check-out'; return; }
-                          if (checkOut <= checkIn) { error = 'Tanggal check-out harus setelah check-in'; return; }
+                          if (!checkIn) { error = 'Pilih tanggal check-in terlebih dahulu.'; return; }
+                          if (!checkOut) { error = 'Pilih tanggal check-out terlebih dahulu.'; return; }
+                          if (checkOut <= checkIn) { error = 'Tanggal check-out harus setelah tanggal check-in.'; return; }
                           if (buttonConfig.disabled) return;
                           submitting = true;
                           $el.submit();
                       "
-                      @pageshow.window="if ($event.persisted) submitting = false"
+                      @pageshow.window="submitting = false"
                       x-init="$watch('checkIn', () => adjustCheckOut())">
                       
                     <template x-if="buttonConfig.action === '{{ route('booking.checkout') }}'">
@@ -432,33 +462,46 @@
 
                     {{-- Error Message --}}
                     <template x-if="error">
-                        <p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2" x-text="error"></p>
+                        <p class="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5" x-text="error"></p>
                     </template>
 
                     @if($errors->any())
-                        <p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{{ $errors->first() }}</p>
+                        <p class="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">{{ $errors->first() }}</p>
                     @endif
 
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Tanggal check-in <span class="text-red-500">*</span></label>
-                        <input type="date" name="check_in" min="{{ date('Y-m-d') }}" required
+                        <label for="room_check_in" class="block text-sm font-medium text-gray-700 mb-1.5">Tanggal Check-in <span class="text-red-500">*</span></label>
+                        <input type="date" id="room_check_in" name="check_in" min="{{ date('Y-m-d') }}" required
                                x-model="checkIn"
-                               class="w-full border-gray-300 rounded-lg text-sm shadow-sm focus:ring-primary-500 focus:border-primary-500">
+                               class="w-full min-h-[44px] py-2.5 px-3.5 border-gray-300 rounded-xl text-base sm:text-sm shadow-xs focus:ring-primary-500 focus:border-primary-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Tanggal check-out <span class="text-red-500">*</span></label>
-                        <input type="date" name="check_out" :min="checkIn || '{{ date('Y-m-d', strtotime('+1 day')) }}'" required
+                        <label for="room_check_out" class="block text-sm font-medium text-gray-700 mb-1.5">Tanggal Check-out <span class="text-red-500">*</span></label>
+                        <input type="date" id="room_check_out" name="check_out" :min="checkIn || '{{ date('Y-m-d', strtotime('+1 day')) }}'" required
                                x-model="checkOut"
-                               class="w-full border-gray-300 rounded-lg text-sm shadow-sm focus:ring-primary-500 focus:border-primary-500">
+                               class="w-full min-h-[44px] py-2.5 px-3.5 border-gray-300 rounded-xl text-base sm:text-sm shadow-xs focus:ring-primary-500 focus:border-primary-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Jumlah tamu</label>
-                        <input type="number" name="guest_count" min="1" max="{{ $roomType->capacity }}" value="{{ request('guest_count', 2) }}"
-                               class="w-full border-gray-300 rounded-lg text-sm shadow-sm focus:ring-primary-500 focus:border-primary-500">
+                        <label for="room_guest_count" class="block text-sm font-medium text-gray-700 mb-1.5">Jumlah Tamu</label>
+                        <div class="flex items-center min-h-[44px] border border-gray-300 rounded-xl shadow-xs overflow-hidden bg-white">
+                            <button type="button" @click="decrementGuest()"
+                                    class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-gray-700 hover:bg-gray-100 active:bg-gray-200 transition text-lg font-bold"
+                                    :class="guestCount <= 1 && 'opacity-40 cursor-not-allowed'"
+                                    :disabled="guestCount <= 1" aria-label="Kurangi tamu">−</button>
+                            <input type="number" id="room_guest_count" name="guest_count" x-model="guestCount" min="1" max="4" readonly
+                                   class="flex-1 text-center border-0 focus:ring-0 text-base sm:text-sm font-semibold py-2.5 bg-transparent [-moz-appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                            <button type="button" @click="incrementGuest()"
+                                    class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-gray-700 hover:bg-gray-100 active:bg-gray-200 transition text-lg font-bold"
+                                    :class="guestCount >= 4 && 'opacity-40 cursor-not-allowed'"
+                                    :disabled="guestCount >= 4" aria-label="Tambah tamu">+</button>
+                        </div>
+                        <p x-show="guestCount > baseCapacity" x-cloak class="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed">
+                            Kapasitas standar {{ $roomType->capacity }} tamu. Anda dapat menambah <strong>Kasur Ekstra</strong> di halaman berikutnya.
+                        </p>
                     </div>
                     <button type="submit" :disabled="buttonConfig.disabled || submitting"
                             :class="buttonConfig.class"
-                            class="w-full px-4 py-3.5 rounded-xl font-bold transition-all duration-300 inline-flex items-center justify-center">
+                            class="w-full min-h-[44px] px-4 py-3.5 rounded-xl font-bold text-sm sm:text-base active:scale-[0.98] transition-all duration-200 inline-flex items-center justify-center">
                         <svg x-show="submitting" x-cloak class="animate-spin -ml-1 mr-2 h-4 w-4 text-current" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -474,26 +517,27 @@
 
 {{-- Sticky Mobile Booking Bar --}}
 <div x-show="!formInView"
+     x-cloak
      x-transition:enter="transition ease-out duration-300 transform"
      x-transition:enter-start="translate-y-full opacity-0"
      x-transition:enter-end="translate-y-0 opacity-100"
      x-transition:leave="transition ease-in duration-200 transform"
      x-transition:leave-start="translate-y-0 opacity-100"
      x-transition:leave-end="translate-y-full opacity-0"
-     class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200/80 px-4 pt-2.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
-    <div class="flex items-center justify-between gap-2 max-w-md mx-auto">
+     class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200/80 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+    <div class="flex items-center justify-between gap-3 max-w-md mx-auto">
         <div class="min-w-0 flex-1">
-            <p class="text-[10px] uppercase font-bold tracking-wider text-gray-400 truncate">Harga per malam</p>
-            <div class="flex items-baseline gap-1.5 flex-nowrap">
-                <span class="text-base sm:text-lg font-black text-primary-600 whitespace-nowrap">Rp{{ number_format($roomType->base_price, 0, ',', '.') }}</span>
-                <span class="text-[10px] sm:text-[11px] text-gray-400 line-through decoration-gray-300 whitespace-nowrap">Rp{{ number_format($roomType->base_price * 1.25, 0, ',', '.') }}</span>
+            <p class="text-xs font-medium text-gray-500 truncate">Harga per malam</p>
+            <div class="flex items-baseline gap-1 flex-nowrap">
+                <span class="text-lg font-black text-primary-700 whitespace-nowrap">Rp{{ number_format($roomType->base_price, 0, ',', '.') }}</span>
+                <span class="text-xs text-gray-500 whitespace-nowrap">/ malam</span>
             </div>
         </div>
         <a href="#form-pemesanan"
            @click.prevent="document.getElementById('form-pemesanan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
-           class="shrink-0 px-4 py-2.5 bg-primary-600 text-white rounded-xl font-bold text-xs sm:text-sm hover:bg-primary-700 active:scale-95 shadow-md shadow-primary-600/30 transition-all flex items-center gap-1 whitespace-nowrap">
-            <span>Pesan Kamar</span>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+           class="shrink-0 min-h-[44px] px-4 py-2.5 bg-primary-600 text-white rounded-xl font-bold text-sm hover:bg-primary-700 active:scale-[0.98] shadow-md shadow-primary-600/25 transition-all inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span>Pilih Tanggal</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </a>
     </div>
 </div>

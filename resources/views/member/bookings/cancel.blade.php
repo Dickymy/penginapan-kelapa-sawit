@@ -3,17 +3,18 @@
 @section('title', 'Batalkan Booking - Penginapan Kelapa Sawit')
 
 @section('content')
-<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-    <div class="mb-8">
-        <a href="{{ route('member.bookings.show', $booking) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 transition">
-            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Kembali ke Detail Booking
-        </a>
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mt-4">Pengajuan Pembatalan Booking</h1>
-        <p class="text-gray-600 mt-2">ID Booking: <span class="font-mono font-medium">{{ $booking->booking_code }}</span></p>
-    </div>
+<div class="max-w-3xl mx-auto space-y-6 pb-8">
+    <x-page-header
+        variant="member"
+        eyebrow="Pembatalan Reservasi"
+        title="Pengajuan Pembatalan Booking"
+        :subtitle="'Kode Booking: ' . $booking->booking_code"
+        :breadcrumbs="[
+            ['label' => 'Booking Saya', 'url' => route('member.bookings.index')],
+            ['label' => $booking->booking_code, 'url' => route('member.bookings.show', $booking)],
+            ['label' => 'Batalkan'],
+        ]"
+    />
 
     @if(session('error'))
         <div class="mb-6 bg-red-50 border border-red-200 rounded-xl p-4 flex items-start">

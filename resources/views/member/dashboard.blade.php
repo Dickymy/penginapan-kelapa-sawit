@@ -7,117 +7,85 @@
 
     {{-- Onboarding: WhatsApp Completion (for new Google users) --}}
     @if($needsWhatsapp)
-    <div class="bg-white rounded-3xl border border-primary-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden relative" id="onboarding-whatsapp">
-        <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary-500 to-emerald-500"></div>
-        <div class="p-6 sm:p-8">
-            <div class="flex items-start gap-5">
-                <div class="flex-shrink-0 w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center shadow-inner">
-                    <svg class="w-7 h-7 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <h2 class="text-xl font-black text-gray-900">Selamat datang di Penginapan Kelapa Sawit 👋</h2>
-                    <p class="text-gray-500 mt-1">Lengkapi nomor WhatsApp agar proses booking dan komunikasi lebih mudah.</p>
+    <div class="bg-white rounded-2xl border border-primary-200 p-5 sm:p-6" id="onboarding-whatsapp">
+        <div class="flex flex-col sm:flex-row items-start gap-4">
+            <div class="flex-shrink-0 w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center">
+                <svg class="w-5 h-5 text-primary-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0 w-full">
+                <h2 class="font-display text-lg sm:text-xl font-semibold text-gray-900">Lengkapi Nomor WhatsApp Anda</h2>
+                <p class="text-sm text-gray-600 mt-1">Nomor ini akan otomatis terisi saat Anda memesan kamar dan memudahkan konfirmasi resepsionis.</p>
 
-                    <form method="POST" action="{{ route('member.profile.update-whatsapp') }}" class="mt-5 flex flex-col sm:flex-row gap-3"
-                          x-data="{ submitting: false }" @submit="submitting = true">
-                        @csrf
-                        @method('PUT')
-                        <div class="flex-1">
-                            <input type="tel" name="whatsapp" inputmode="tel" placeholder="08xxxxxxxxxx"
-                                   autocomplete="tel"
-                                   class="w-full rounded-xl border-gray-200 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm py-3 @error('whatsapp') border-red-300 @enderror"
-                                   value="{{ old('whatsapp') }}">
-                            <p class="text-xs text-gray-400 mt-1.5">Format: 08xx, 628xx, atau +628xx</p>
-                            @error('whatsapp')
-                                <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div class="flex-shrink-0">
-                            <button type="submit" :disabled="submitting"
-                                    class="w-full sm:w-auto px-6 py-3 bg-primary-600 text-white rounded-xl text-sm font-bold hover:bg-primary-500 hover:-translate-y-0.5 shadow-lg shadow-primary-600/30 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center">
-                                <svg x-show="submitting" x-cloak class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                <span x-show="!submitting">Simpan Nomor</span>
-                                <span x-show="submitting" x-cloak>Menyimpan...</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                <form method="POST" action="{{ route('member.profile.update-whatsapp') }}" class="mt-4 flex flex-col sm:flex-row gap-3"
+                      x-data="{ submitting: false }" @submit="submitting = true">
+                    @csrf
+                    @method('PUT')
+                    <div class="flex-1">
+                        <input type="tel" name="whatsapp" inputmode="tel" placeholder="08xxxxxxxxxx"
+                               autocomplete="tel"
+                               class="w-full min-h-[44px] rounded-xl border-gray-300 shadow-xs focus:border-primary-500 focus:ring-primary-500 text-sm py-2.5 px-3.5 @error('whatsapp') border-red-300 @enderror"
+                               value="{{ old('whatsapp') }}">
+                        <p class="text-xs text-gray-500 mt-1.5">Format: 08xx, 628xx, atau +628xx</p>
+                        @error('whatsapp')
+                            <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="flex-shrink-0">
+                        <button type="submit" :disabled="submitting"
+                                class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center">
+                            <svg x-show="submitting" x-cloak class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span x-show="!submitting">Simpan Nomor</span>
+                            <span x-show="submitting" x-cloak>Menyimpan...</span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
     @endif
 
-    {{-- Welcome Header --}}
-    <div class="bg-gradient-to-r from-gray-900 to-gray-800 rounded-3xl p-8 sm:p-10 text-white shadow-xl relative overflow-hidden">
-        <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl"></div>
-        <div class="absolute bottom-0 right-10 w-32 h-32 bg-primary-500 opacity-20 rounded-full blur-2xl"></div>
-        
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div>
-                <p class="text-gray-400 text-sm font-medium mb-1">Selamat datang kembali,</p>
-                <h1 class="text-3xl sm:text-4xl font-black tracking-tight">{{ Str::before(auth()->user()->name, ' ') }} 👋</h1>
-                <p class="text-gray-300 text-sm sm:text-base mt-2">Pantau semua aktivitas dan perjalanan Anda dari sini.</p>
-            </div>
-            
-            <a href="{{ route('home') }}#cari-kamar" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-xl font-semibold shadow-lg shadow-primary-600/30 hover:bg-primary-500 hover:scale-105 active:scale-95 transition-all">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                Cari Kamar
+    <x-page-header
+        variant="member"
+        eyebrow="Area Member"
+        :title="'Halo, ' . Str::before(auth()->user()->name, ' ')"
+        subtitle="Ringkasan pemesanan kamar, status kunjungan, dan poin loyalitas akun Anda.">
+        <x-slot:actions>
+            <a href="{{ route('home') }}#cari-kamar"
+               class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <span>Cari Kamar</span>
             </a>
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-page-header>
 
     {{-- Stats Cards --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 member-stagger">
         {{-- Points Balance --}}
-        <div class="bg-white rounded-3xl border border-gray-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] p-6 relative overflow-hidden group hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-300">
-            <div class="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-primary-50 rounded-full opacity-60 group-hover:scale-110 transition-transform"></div>
-            <div class="relative z-10">
-                <div class="flex items-center gap-3 mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-primary-50 flex items-center justify-center">
-                        <svg class="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Saldo Poin</span>
-                </div>
-                <p class="text-3xl font-black text-gray-900">{{ number_format($pointBalance) }}</p>
-                @if($pointBalance > 0)
-                    <p class="text-sm font-medium text-primary-600 mt-1">≈ Rp{{ number_format($pointValue, 0, ',', '.') }}</p>
-                @else
-                    <p class="text-sm text-gray-400 mt-1">Kumpulkan setelah menginap</p>
-                @endif
-            </div>
+        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 sm:p-6" style="--stagger: 0;">
+            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Saldo Poin</span>
+            <p class="font-display text-3xl font-semibold text-gray-900 mt-2">{{ number_format($pointBalance) }}</p>
+            @if($pointBalance > 0)
+                <p class="text-sm font-medium text-primary-700 mt-1">Setara Rp{{ number_format($pointValue, 0, ',', '.') }}</p>
+            @else
+                <p class="text-sm text-gray-500 mt-1">Terkumpul setelah menginap selesai</p>
+            @endif
         </div>
 
         {{-- Active Bookings --}}
-        <div class="bg-white rounded-3xl border border-gray-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] p-6 relative overflow-hidden group hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-300">
-            <div class="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-blue-50 rounded-full opacity-60 group-hover:scale-110 transition-transform"></div>
-            <div class="relative z-10">
-                <div class="flex items-center gap-3 mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center">
-                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    </div>
-                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Booking Aktif</span>
-                </div>
-                <p class="text-3xl font-black text-gray-900">{{ $activeBookings }}</p>
-                <p class="text-sm text-gray-400 mt-1">Menunggu / Dikonfirmasi</p>
-            </div>
+        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 sm:p-6" style="--stagger: 1;">
+            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Booking Aktif</span>
+            <p class="font-display text-3xl font-semibold text-gray-900 mt-2">{{ $activeBookings }}</p>
+            <p class="text-sm text-gray-500 mt-1">Menunggu bayar / terkonfirmasi</p>
         </div>
 
         {{-- Total Bookings --}}
-        <div class="bg-white rounded-3xl border border-gray-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] p-6 relative overflow-hidden group hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-300">
-            <div class="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-emerald-50 rounded-full opacity-60 group-hover:scale-110 transition-transform"></div>
-            <div class="relative z-10">
-                <div class="flex items-center gap-3 mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center">
-                        <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                    </div>
-                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Booking</span>
-                </div>
-                <p class="text-3xl font-black text-gray-900">{{ $totalBookings }}</p>
-                <p class="text-sm text-gray-400 mt-1">Sepanjang waktu</p>
-            </div>
+        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 sm:p-6" style="--stagger: 2;">
+            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Kunjungan</span>
+            <p class="font-display text-3xl font-semibold text-gray-900 mt-2">{{ $totalBookings }}</p>
+            <p class="text-sm text-gray-500 mt-1">Seluruh riwayat pemesanan</p>
         </div>
     </div>
 

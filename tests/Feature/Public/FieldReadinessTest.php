@@ -42,7 +42,7 @@ class FieldReadinessTest extends TestCase
         Room::create(['room_type_id' => $roomType->id, 'code' => 'TW02', 'name' => 'Twin 02', 'is_active' => true, 'sort_order' => 2]);
 
         $response = $this->get(route('home'));
-        $response->assertSee('2 kamar aktif');
+        $response->assertSee('2 kamar siap huni');
         $response->assertSee('satu lantai');
     }
 
@@ -112,7 +112,8 @@ class FieldReadinessTest extends TestCase
     public function welcome_choice_only_shown_to_guests(): void
     {
         $response = $this->get(route('home'));
-        $response->assertSee('Selamat datang di Penginapan Kelapa Sawit');
+        $response->assertSee('Pilih cara yang paling nyaman');
+        $response->assertDontSee('kelapa_sawit_welcomed');
     }
 
     /** @test */
@@ -120,6 +121,6 @@ class FieldReadinessTest extends TestCase
     {
         $user = \App\Models\User::factory()->create();
         $response = $this->actingAs($user)->get(route('home'));
-        $response->assertDontSee('Selamat datang di Penginapan Kelapa Sawit');
+        $response->assertDontSee('Pilih cara yang paling nyaman');
     }
 }
