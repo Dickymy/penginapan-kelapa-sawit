@@ -40,7 +40,7 @@
         </div>
         <div>
             <label for="version" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Versi Kebijakan <span class="text-red-500">*</span></label>
-            <input type="text" name="version" id="version" value="{{ old('version', '3.1') }}" required placeholder="Contoh: 3.1" class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm">
+            <input type="text" name="version" id="version" value="{{ old('version', $suggestedVersion ?? '1.0') }}" required placeholder="Contoh: {{ $suggestedVersion ?? '1.0' }}" class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm">
             <x-form-error field="version" />
         </div>
     </div>

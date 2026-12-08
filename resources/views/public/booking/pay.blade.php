@@ -144,7 +144,7 @@
             payError: '',
             countdown: '--:--',
             timerId: null,
-            expiresAt: {{ $booking->payment_expires_at ? "new Date('" . $booking->payment_expires_at->toIso8601String() . "')" : 'null' }},
+            expiresAt: @if($booking->payment_expires_at) new Date(@js($booking->payment_expires_at->toIso8601String())) @else null @endif,
             
             init() {
                 if (this.expiresAt) {

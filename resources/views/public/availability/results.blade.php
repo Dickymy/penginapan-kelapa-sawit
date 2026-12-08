@@ -39,10 +39,10 @@
     </div>
 
     @php
-        $requestedRoomSlug = request('room_type');
+        $requestedRoomSlug = $selectedSlug ?? request('room_type');
         $requestedRoom = null;
         $isRequestedAvailable = false;
-        
+
         if ($requestedRoomSlug) {
             $requestedRoom = collect($results)->first(function ($item) use ($requestedRoomSlug) {
                 return isset($item['room_type']) && $item['room_type']->slug === $requestedRoomSlug;
@@ -51,7 +51,25 @@
                 $isRequestedAvailable = $requestedRoom['available_count'] > 0;
             }
         }
+        $otherResults = $requestedRoom
+            ? collect($results)->reject(fn ($i) => $i['room_type']->slug === $requestedRoomSlug)->values()
+            : collect($results);
+        $hasOtherAvailable = $otherResults->where('available_count', '>', 0)->isNotEmpty();
+        $availableResults = collect($results)->where('available_count', '>', 0);
+        $allRoomsUnavailable = $results->isNotEmpty() && $availableResults->isEmpty();
+        $allAvailableNeedExtraBed = $availableResults->isNotEmpty()
+            && $availableResults->every(fn ($i) => ($i['exceeds_capacity'] ?? ($guestCount > $i['room_type']->capacity)));
     @endphp
+
+    @if($requestedRoom && $isRequestedAvailable)
+        <div class="bg-primary-50 border border-primary-200 rounded-2xl p-4 sm:p-5 mb-6 flex items-start gap-3">
+            <svg class="w-6 h-6 text-primary-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div class="min-w-0">
+                <h3 class="text-base sm:text-lg font-bold text-primary-900">{{ $requestedRoom['room_type']->name }} tersedia!</h3>
+                <p class="text-sm text-primary-800 mt-0.5 leading-relaxed">Kamar yang Anda lihat masih tersedia untuk tanggal pilihan Anda. Lanjutkan pemesanan di bawah ini.</p>
+            </div>
+        </div>
+    @endif
 
     @if($requestedRoom && !$isRequestedAvailable)
         <div class="bg-amber-50 border-l-4 border-amber-500 p-4 sm:p-5 mb-6 sm:mb-8 rounded-r-2xl shadow-xs">
@@ -65,11 +83,53 @@
                     <h3 class="text-base sm:text-lg font-bold text-amber-900">Kamar Pilihan Anda Tidak Tersedia</h3>
                     <div class="mt-1 text-amber-800 text-sm leading-relaxed">
                         <p>Mohon maaf, tipe kamar <strong class="text-amber-950">{{ $requestedRoom['room_type']->name }}</strong> sedang tidak tersedia untuk tanggal yang Anda pilih.</p>
-                        @if(collect($results)->where('available_count', '>', 0)->count() > 0)
-                            <p class="mt-2 font-medium">Sebagai alternatif, berikut tipe kamar lain yang masih tersedia pada tanggal tersebut:</p>
+                        @if($hasOtherAvailable)
+                            <p class="mt-2 font-medium">Sebagai alternatif, berikut tipe kamar lain yang masih tersedia pada tanggal tersebut.</p>
                         @endif
                     </div>
                 </div>
+            </div>
+        </div>
+    @endif
+
+    @if($allRoomsUnavailable && !$requestedRoom)
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3 min-w-0">
+                <svg class="w-6 h-6 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="min-w-0">
+                    <h3 class="text-base font-bold text-red-900">Semua kamar sudah terisi pada tanggal tersebut</h3>
+                    <p class="text-sm text-red-800 mt-0.5 leading-relaxed">Seluruh kamar untuk {{ \Carbon\Carbon::parse($checkIn)->translatedFormat('d M Y') }} – {{ \Carbon\Carbon::parse($checkOut)->translatedFormat('d M Y') }} sedang dipesan atau tidak tersedia. Silakan coba tanggal lain atau hubungi kami.</p>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                <a href="{{ route('home') }}#cari-kamar" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition">
+                    Ubah Tanggal
+                </a>
+                @php $waAllFull = \App\Support\WhatsApp::url(\App\Models\Setting::get('contact', 'whatsapp', ''), 'Halo, saya ingin bertanya ketersediaan kamar untuk tanggal ' . \Carbon\Carbon::parse($checkIn)->translatedFormat('d M Y') . ' sampai ' . \Carbon\Carbon::parse($checkOut)->translatedFormat('d M Y') . ' (' . $guestCount . ' tamu).'); @endphp
+                @if($waAllFull)
+                    <a href="{{ $waAllFull }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 bg-white border border-green-600 text-green-700 rounded-xl text-sm font-semibold hover:bg-green-50 active:scale-[0.98] transition">
+                        Hubungi Penginapan
+                    </a>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    @if($allAvailableNeedExtraBed)
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 mb-6 flex items-start gap-3">
+            <svg class="w-6 h-6 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-sm sm:text-base font-bold text-amber-950">Rekomendasi Extra Bed untuk {{ $guestCount }} Tamu</h3>
+                    @if(isset($extraBedAddon) && $extraBedAddon)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200/80">
+                            {{ trim($extraBedAddon->name) }} &middot; {{ $extraBedAddon->formatted_price }}
+                        </span>
+                    @endif
+                </div>
+                <p class="text-sm text-amber-900 mt-1 leading-relaxed">
+                    Jumlah tamu melebihi kapasitas standar kamar kami. Semua kamar yang tersedia di bawah ini tetap dapat Anda pesan — silakan tambahkan layanan <strong>Extra Bed (Kasur Ekstra)</strong> di halaman pemesanan agar tetap nyaman.
+                </p>
             </div>
         </div>
     @endif
@@ -100,15 +160,30 @@
         </div>
     @else
         <div class="grid gap-6">
-            @php $hasShownUnavailableDivider = false; @endphp
+            @php
+                $hasShownUnavailableDivider = false;
+                $hasShownOthersHeading = false;
+                $firstOtherAvailable = $otherResults->isNotEmpty() && $otherResults->first()['available_count'] > 0;
+            @endphp
             @foreach($results as $item)
                 @php
+                    $isSelected = $requestedRoom && $item['room_type']->slug === $requestedRoomSlug;
                     $isFullyBlocked = $item['available_count'] == 0 && isset($item['blocked_rooms']) && $item['blocked_rooms']->isNotEmpty();
                     $isFullyBooked = $item['available_count'] == 0 && !$isFullyBlocked;
                     $isPartiallyBlocked = $item['available_count'] > 0 && isset($item['blocked_rooms']) && $item['blocked_rooms']->isNotEmpty();
+                    $exceedsCapacity = $item['exceeds_capacity'] ?? ($guestCount > $item['room_type']->capacity);
+                    $extraGuests = $item['extra_guests'] ?? max(0, $guestCount - $item['room_type']->capacity);
                 @endphp
 
-                @if($item['available_count'] == 0 && !$hasShownUnavailableDivider && $results->first()['available_count'] > 0)
+                @if($requestedRoom && !$isSelected && !$hasShownOthersHeading)
+                    <div class="pt-4 sm:pt-6">
+                        <h2 class="text-lg sm:text-xl font-bold text-gray-900">Pilihan Kamar Lainnya</h2>
+                        <p class="text-sm text-gray-500 mt-0.5">Bandingkan dengan tipe kamar lain pada tanggal yang sama.</p>
+                    </div>
+                    @php $hasShownOthersHeading = true; @endphp
+                @endif
+
+                @if(!$isSelected && $item['available_count'] == 0 && !$hasShownUnavailableDivider && $firstOtherAvailable)
                     <div class="flex items-center gap-4 py-4 mt-2">
                         <div class="h-px bg-gray-300 flex-1"></div>
                         <span class="text-sm font-semibold text-gray-400 uppercase tracking-widest">Tidak Tersedia</span>
@@ -117,7 +192,13 @@
                     @php $hasShownUnavailableDivider = true; @endphp
                 @endif
 
-                <div class="relative bg-white border {{ $isFullyBlocked ? 'border-red-400 ring-1 ring-red-200 shadow-red-100' : 'border-gray-200 group hover:shadow-lg hover:border-primary-200 transition-all duration-300' }} rounded-xl shadow-sm overflow-hidden flex flex-col {{ $isFullyBooked ? 'opacity-80' : '' }}">
+                <div class="relative bg-white border {{ $isSelected ? ($item['available_count'] > 0 ? 'border-primary-500 ring-2 ring-primary-200 shadow-lg' : 'border-amber-400 ring-2 ring-amber-100 shadow-md') . ' group' : ($isFullyBlocked ? 'border-red-400 ring-1 ring-red-200 shadow-red-100' : 'border-gray-200 group hover:shadow-lg hover:border-primary-200 transition-all duration-300') }} rounded-xl shadow-sm overflow-hidden flex flex-col {{ $isFullyBooked && !$isSelected ? 'opacity-80' : '' }}">
+                    @if($isSelected)
+                        <div class="px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2 {{ $item['available_count'] > 0 ? 'bg-primary-600 text-white' : 'bg-amber-100 text-amber-900' }}">
+                            <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                            <span>Kamar yang Anda pilih</span>
+                        </div>
+                    @endif
                     <div class="flex flex-col md:flex-row {{ $isFullyBlocked ? 'bg-red-50/30' : '' }}">
                     {{-- Room Image --}}
                     <div class="md:w-72 h-48 md:h-auto flex-shrink-0 relative overflow-hidden">
@@ -157,7 +238,7 @@
                     {{-- Room Info --}}
                     <div class="flex-1 min-w-0 p-5 sm:p-6 flex flex-col justify-between">
                         <div>
-                            <h2 class="text-xl font-bold text-gray-900 group-hover:text-primary-700 transition-colors">
+                            <h2 class="{{ $isSelected ? 'text-2xl' : 'text-xl' }} font-bold text-gray-900 group-hover:text-primary-700 transition-colors">
                                 <a href="{{ route('rooms.show', [
                                     'slug' => $item['room_type']->slug,
                                     'check_in' => $checkIn->format('Y-m-d'),
@@ -181,6 +262,20 @@
                                 <p class="mt-2 text-sm text-green-700 font-semibold">
                                     {{ $item['available_count'] }} kamar tersedia
                                 </p>
+                                @if($exceedsCapacity)
+                                    <div class="mt-2.5 bg-amber-50 border border-amber-200/90 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2">
+                                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                        <div class="min-w-0 leading-relaxed">
+                                            <span class="font-bold text-amber-950">Rekomendasi Extra Bed</span>
+                                            @if(isset($extraBedAddon) && $extraBedAddon)
+                                                <span class="text-amber-800 font-semibold">({{ $extraBedAddon->formatted_price }})</span>
+                                            @endif
+                                            <span class="text-amber-800">
+                                                &mdash; Kapasitas standar {{ $item['room_type']->capacity }} tamu (selisih +{{ $extraGuests }} tamu). Anda dapat menambahkan <strong>Extra Bed</strong> di halaman pemesanan.
+                                            </span>
+                                        </div>
+                                    </div>
+                                @endif
                             @else
                                 <p class="mt-2 text-sm text-red-600 font-medium">
                                     Kamar tidak tersedia pada tanggal ini
@@ -217,7 +312,7 @@
                                             'guest_count' => $guestCount,
                                         ]) }}"
                                        class="inline-flex items-center justify-center min-h-[44px] bg-primary-600 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-primary-700 hover:shadow-lg text-sm transition-all duration-200 text-center active:scale-[0.98]">
-                                        Pilih Kamar
+                                        {{ $isSelected ? 'Pesan Kamar Ini' : 'Pilih Kamar' }}
                                     </a>
                                 @else
                                     <button type="button" disabled

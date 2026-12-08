@@ -20,7 +20,7 @@
         @endif
 
         @if ($errors->any())
-            <x-alert type="error" message="Email atau kata sandi yang Anda masukkan tidak sesuai." />
+            <x-alert type="error" :message="$errors->first()" />
         @endif
 
         <form method="POST" action="{{ route('login') }}" class="space-y-4" x-data="{ submitting: false }" @submit="submitting = true">

@@ -17,19 +17,34 @@ class LoyaltyController extends Controller
         private readonly LoyaltyPointService $loyaltyService,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $users = User::where('loyalty_balance_cache', '>', 0)
-            ->orderByDesc('loyalty_balance_cache')
-            ->paginate(20);
+        $search = trim((string) $request->input('search', ''));
 
-        return view('admin.loyalty.index', compact('users'));
+        $query = User::query();
+        if ($search !== '') {
+            $escaped = str_replace(['%', '_'], ['\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%")
+                    ->orWhere('whatsapp', 'like', "%{$escaped}%");
+            });
+        }
+
+        $users = $query
+            ->orderByDesc('loyalty_balance_cache')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.loyalty.index', compact('users', 'search'));
     }
 
     public function show(User $user): View
     {
         $transactions = LoyaltyTransaction::where('user_id', $user->id)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(30);
 
         $balance = $this->loyaltyService->getBalance($user);
@@ -47,12 +62,18 @@ class LoyaltyController extends Controller
         $admin = $request->user('admin');
         $pointsBefore = $this->loyaltyService->getBalance($user);
 
-        $this->loyaltyService->adjustPoints(
-            $user,
-            (int) $validated['points'],
-            $validated['reason'],
-            $admin,
-        );
+        try {
+            $this->loyaltyService->adjustPoints(
+                $user,
+                (int) $validated['points'],
+                $validated['reason'],
+                $admin,
+            );
+        } catch (\InvalidArgumentException $e) {
+            return back()->withInput()->withErrors([
+                'points' => $e->getMessage(),
+            ]);
+        }
 
         AuditLog::record(
             action: 'loyalty_adjusted',

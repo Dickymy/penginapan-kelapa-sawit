@@ -28,10 +28,10 @@ $fieldId = $id ?? $name;
                @if($placeholder) placeholder="{{ $placeholder }}" @endif
                @if($required) required @endif
                autocomplete="{{ $autocomplete }}"
-               {{ $attributes->merge(['class' => 'w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 pr-10']) }}>
+               {{ $attributes->whereDoesntStartWith('x-model')->merge(['class' => 'w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 pr-11']) }}>
         <button type="button"
                 @click="show = !show"
-                class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                class="absolute inset-y-0 right-0 flex items-center justify-center min-w-[44px] text-gray-400 hover:text-gray-600"
                 :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'">
             {{-- Eye icon (show) --}}
             <svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

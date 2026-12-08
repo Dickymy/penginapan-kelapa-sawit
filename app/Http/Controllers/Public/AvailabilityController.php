@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\Addon;
 use App\Services\AvailabilityService;
 use App\Services\PricingService;
 use Carbon\Carbon;
@@ -21,7 +22,8 @@ class AvailabilityController extends Controller
         $validated = $request->validate([
             'check_in' => ['required', 'date', 'after_or_equal:today'],
             'check_out' => ['required', 'date', 'after:check_in'],
-            'guest_count' => ['required', 'integer', 'min:1'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
+            'room_type' => ['nullable', 'string', 'max:150'],
         ], [
             'check_in.required' => 'Tanggal check-in wajib diisi.',
             'check_in.after_or_equal' => 'Tanggal check-in tidak boleh tanggal yang sudah lewat.',
@@ -36,7 +38,9 @@ class AvailabilityController extends Controller
         $guestCount = (int) $validated['guest_count'];
         $nights = $this->pricing->calculateNights($checkIn, $checkOut);
 
-        $results = $this->availability->searchAvailableRoomTypes($checkIn, $checkOut, $guestCount);
+        $selectedSlug = $validated['room_type'] ?? null;
+
+        $results = $this->availability->searchAvailableRoomTypes($checkIn, $checkOut, $guestCount, $selectedSlug);
 
         // Add pricing to each result
         $results = $results->map(function ($item) use ($checkIn, $checkOut) {
@@ -45,8 +49,10 @@ class AvailabilityController extends Controller
             return $item;
         });
 
+        $extraBedAddon = Addon::findActiveExtraBed();
+
         return view('public.availability.results', compact(
-            'results', 'checkIn', 'checkOut', 'guestCount', 'nights'
+            'results', 'checkIn', 'checkOut', 'guestCount', 'nights', 'selectedSlug', 'extraBedAddon'
         ));
     }
 }

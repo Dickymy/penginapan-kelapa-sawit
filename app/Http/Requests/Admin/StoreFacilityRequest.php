@@ -15,8 +15,8 @@ class StoreFacilityRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:150', 'unique:facilities,slug'],
             'icon' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['boolean'],
-            'sort_order' => ['integer', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

@@ -107,7 +107,14 @@ class BookingController extends Controller
         ]);
 
         $admin = Auth::guard('admin')->user();
-        $booking = $this->bookingService->createManualBooking($validated, $admin);
+
+        try {
+            $booking = $this->bookingService->createManualBooking($validated, $admin);
+        } catch (\App\Exceptions\RoomNotAvailableException $e) {
+            return back()->withInput()->withErrors([
+                'room_id' => $e->getMessage(),
+            ]);
+        }
 
         return redirect()->route('admin.bookings.show', $booking)
             ->with('success', 'Booking berhasil dibuat.');
@@ -163,6 +170,8 @@ class BookingController extends Controller
             app(\App\Services\PromotionService::class)->releaseForBooking($booking);
             app(\App\Services\LoyaltyPointService::class)->reverseRedemptionForBooking($booking);
         });
+
+        \App\Events\BookingCancelled::dispatch($booking->fresh());
 
         return back()->with('success', 'Booking berhasil dibatalkan.');
     }
@@ -289,6 +298,9 @@ class BookingController extends Controller
 
     private function applyFilters($query, Request $request): void
     {
+        if ($request->boolean('needs_attention')) {
+            $query->where('needs_attention', true);
+        }
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }

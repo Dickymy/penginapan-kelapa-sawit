@@ -18,8 +18,8 @@ class UpdateRoomRequest extends FormRequest
             'floor' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string'],
             'status' => ['required', 'string', 'in:active,inactive,maintenance'],
-            'is_active' => ['boolean'],
-            'sort_order' => ['integer', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

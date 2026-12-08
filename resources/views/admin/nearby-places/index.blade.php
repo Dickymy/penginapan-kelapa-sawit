@@ -193,10 +193,10 @@
                     {{-- Image Container with Zoom Trigger --}}
                     <div class="relative aspect-[4/3] bg-gray-100 overflow-hidden">
                         @if($place->image)
-                            <img src="{{ Storage::url($place->image) }}" alt="{{ $place->name }}" 
+                            <img src="{{ $place->image_url }}" alt="{{ $place->name }}" 
                                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                             {{-- Click to zoom overlay --}}
-                            <button type="button" @click="zoomImage = '{{ Storage::url($place->image) }}'; zoomTitle = '{{ addslashes($place->name) }}'" 
+                            <button type="button" @click="zoomImage = '{{ $place->image_url }}'; zoomTitle = '{{ addslashes($place->name) }}'" 
                                     class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
                                     title="Klik untuk perbesar foto">
                                 <div class="bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-lg">
@@ -294,7 +294,7 @@
         </div>
 
         {{-- 2. TABLE VIEW --}}
-        <div x-show="viewMode === 'table'" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div x-show="viewMode === 'table'" x-cloak class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50/80">
@@ -317,9 +317,9 @@
                                 <td class="px-5 py-4">
                                     <div class="flex items-center">
                                         <div class="flex-shrink-0 h-12 w-12 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 relative group/img cursor-pointer"
-                                             @click="zoomImage = '{{ $place->image ? Storage::url($place->image) : '' }}'; zoomTitle = '{{ addslashes($place->name) }}'">
+                                             @click="zoomImage = '{{ $place->image ? $place->image_url : '' }}'; zoomTitle = '{{ addslashes($place->name) }}'">
                                             @if($place->image)
-                                                <img class="h-12 w-12 object-cover" src="{{ Storage::url($place->image) }}" alt="">
+                                                <img class="h-12 w-12 object-cover" src="{{ $place->image_url }}" alt="">
                                                 <div class="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 transition flex items-center justify-center text-white">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                                                 </div>

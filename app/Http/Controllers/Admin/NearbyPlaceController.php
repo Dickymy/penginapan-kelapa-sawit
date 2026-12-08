@@ -54,21 +54,35 @@ class NearbyPlaceController extends Controller
     public function update(UpdateNearbyPlaceRequest $request, NearbyPlace $nearbyPlace, ImageUploadService $imageUploadService)
     {
         $data = $request->validated();
+        $oldImage = $nearbyPlace->image;
+        $hasNewImage = false;
 
         if ($request->hasFile('image')) {
             $data['image'] = $imageUploadService->upload($request->file('image'), 'nearby-places');
+            $hasNewImage = true;
         } elseif ($request->filled('image')) {
             $data['image'] = $request->input('image');
+            $hasNewImage = ($data['image'] !== $oldImage);
         }
 
         $nearbyPlace->update($data);
 
+        if ($hasNewImage && $oldImage && ! str_starts_with($oldImage, 'http')) {
+            $imageUploadService->delete($oldImage);
+        }
+
         return redirect()->route('admin.nearby-places.index')->with('success', 'Data produk / foto Toko Sembako berhasil diperbarui.');
     }
 
-    public function destroy(NearbyPlace $nearbyPlace)
+    public function destroy(NearbyPlace $nearbyPlace, ImageUploadService $imageUploadService)
     {
+        $oldImage = $nearbyPlace->image;
         $nearbyPlace->delete();
+
+        if ($oldImage && ! str_starts_with($oldImage, 'http')) {
+            $imageUploadService->delete($oldImage);
+        }
+
         return redirect()->route('admin.nearby-places.index')->with('success', 'Data produk / foto Toko Sembako berhasil dihapus.');
     }
 }

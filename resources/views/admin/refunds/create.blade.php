@@ -9,12 +9,6 @@
         <p class="text-gray-600 mt-1">Booking: {{ $booking->booking_code }} — {{ $booking->guest_name }}</p>
     </div>
 
-    @if(session('error'))
-        <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
-            {{ session('error') }}
-        </div>
-    @endif
-
     <div class="bg-white rounded-lg shadow p-6">
         <div class="mb-6 p-4 bg-gray-50 rounded-lg">
             <div class="grid grid-cols-2 gap-4 text-sm">

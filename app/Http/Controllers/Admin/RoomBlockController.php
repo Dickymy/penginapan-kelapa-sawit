@@ -37,10 +37,10 @@ class RoomBlockController extends Controller
     {
         $validated = $request->validated();
 
-        // Check booking conflicts for the room + dates
+        // Check booking conflicts for the room + dates (indefinite block conflicts with any future booking after start_date)
         $hasConflict = Booking::where('room_id', $validated['room_id'])
             ->where('check_out', '>', $validated['start_date'])
-            ->when(!empty($validated['end_date']), function ($query) use ($validated) {
+            ->when(empty($validated['is_indefinite']) && ! empty($validated['end_date']), function ($query) use ($validated) {
                 $query->where('check_in', '<', $validated['end_date']);
             })
             ->where(function ($query) {

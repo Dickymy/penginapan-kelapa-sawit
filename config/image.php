@@ -48,7 +48,14 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'allowed_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
+    'allowed_mimes' => [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+        'image/avif',
+        'image/bmp',
+    ],
 
     /*
     |--------------------------------------------------------------------------

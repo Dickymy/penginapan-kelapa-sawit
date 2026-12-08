@@ -21,7 +21,7 @@
             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
             Pesan Kontak
         </div>
-        @php $unreadContactsCount = \App\Models\ContactMessage::unread()->count(); @endphp
+        @php $unreadContactsCount = $unreadContactsCount ?? \App\Models\ContactMessage::unread()->count(); @endphp
         @if($unreadContactsCount > 0)
             <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-bold {{ request()->routeIs('admin.contact-messages.*') ? 'bg-primary-700 text-white' : 'bg-primary-100 text-primary-700' }}">
                 {{ $unreadContactsCount }}
@@ -49,7 +49,7 @@
                 <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                 Perubahan Booking
             </div>
-            @php $pendingChangesCount = \App\Models\BookingChangeRequest::where('status', 'pending')->count(); @endphp
+            @php $pendingChangesCount = $pendingChangesCount ?? \App\Models\BookingChangeRequest::where('status', 'pending')->count(); @endphp
             @if($pendingChangesCount > 0)
                 <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-bold {{ request()->routeIs('admin.booking-changes.*') ? 'bg-primary-700 text-white' : 'bg-primary-100 text-primary-700' }}">
                     {{ $pendingChangesCount }}

@@ -5,13 +5,20 @@
 @endphp
 
 @section('title', 'Pengaturan ' . $activeLabel . ' - Admin')
-@section('page-title', 'Pengaturan')
+@section('page-title', 'Pengaturan — ' . $activeLabel)
 
 @section('content')
-<div class="max-w-4xl space-y-5">
-    <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Pengaturan Properti</h1>
-        <p class="text-sm text-gray-500 mt-1">Kelola informasi properti, foto latar khusus halaman Kamar, kontak, dan waktu menginap.</p>
+<div class="w-full space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Pengaturan Properti</h1>
+            <p class="text-sm text-gray-500 mt-1">Kelola informasi properti, foto latar khusus halaman Kamar, kontak, waktu menginap, dan SEO.</p>
+        </div>
+        <a href="{{ route('home') }}" target="_blank"
+           class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition self-start sm:self-auto shrink-0">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            Lihat Website Publik
+        </a>
     </div>
 
     {{-- Navigasi Grup Pengaturan --}}
@@ -47,13 +54,14 @@
     <form action="{{ route('admin.settings.update', $group) }}"
           method="POST"
           enctype="multipart/form-data"
-          class="bg-white rounded-2xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-4 sm:p-6 space-y-8">
+          class="bg-white rounded-2xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-4 sm:p-6 lg:p-7 space-y-8">
         @csrf
         @method('PUT')
 
         @if($group === 'general')
             {{-- FOTO LATAR KHUSUS HALAMAN KAMAR (/kamar) --}}
-            <section class="pb-7 border-b border-gray-100 space-y-5"
+            <section class="pb-8 border-b border-gray-100 space-y-5"
+                     @image-uploaded="if ($event.detail.name === 'hero_image' && $event.detail.url) { currentUploadUrl = $event.detail.url; }"
                      x-data="{
                          source: @js(old('hero_source', $heroConfig['source'] ?? 'auto')),
                          roomImageId: @js((int) old('hero_room_image_id', $heroConfig['room_image_id'] ?? 0)),
@@ -85,11 +93,11 @@
                 <input type="hidden" name="hero_room_image_id" :value="roomImageId || ''">
                 <input type="hidden" name="hero_image_focus" :value="focus">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" role="radiogroup" aria-label="Sumber foto latar halaman kamar">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" role="radiogroup" aria-label="Sumber foto latar halaman kamar">
                     <button type="button"
                             @click="source = 'room_image'; if (!roomImageId && Object.keys(photos).length) { roomImageId = parseInt(Object.keys(photos)[0]); }"
                             :class="source === 'room_image' ? 'border-primary-600 bg-primary-50/70 text-primary-900 ring-1 ring-primary-600' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'"
-                            class="min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left transition cursor-pointer">
+                            class="min-h-[52px] px-4 py-3 rounded-xl border text-left transition cursor-pointer">
                         <span class="block text-sm font-semibold">Foto Tipe Kamar</span>
                         <span class="block text-xs text-gray-500 mt-0.5">Pilih dari foto kamar</span>
                     </button>
@@ -97,7 +105,7 @@
                     <button type="button"
                             @click="source = 'upload'"
                             :class="source === 'upload' ? 'border-primary-600 bg-primary-50/70 text-primary-900 ring-1 ring-primary-600' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'"
-                            class="min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left transition cursor-pointer">
+                            class="min-h-[52px] px-4 py-3 rounded-xl border text-left transition cursor-pointer">
                         <span class="block text-sm font-semibold">Unggah Foto Baru</span>
                         <span class="block text-xs text-gray-500 mt-0.5">File khusus banner</span>
                     </button>
@@ -105,7 +113,7 @@
                     <button type="button"
                             @click="source = 'auto'"
                             :class="source === 'auto' ? 'border-primary-600 bg-primary-50/70 text-primary-900 ring-1 ring-primary-600' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'"
-                            class="min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left transition cursor-pointer">
+                            class="min-h-[52px] px-4 py-3 rounded-xl border text-left transition cursor-pointer">
                         <span class="block text-sm font-semibold">Otomatis</span>
                         <span class="block text-xs text-gray-500 mt-0.5">Sampul kamar utama</span>
                     </button>
@@ -113,117 +121,140 @@
                     <button type="button"
                             @click="source = 'none'"
                             :class="source === 'none' ? 'border-primary-600 bg-primary-50/70 text-primary-900 ring-1 ring-primary-600' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'"
-                            class="min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left transition cursor-pointer">
+                            class="min-h-[52px] px-4 py-3 rounded-xl border text-left transition cursor-pointer">
                         <span class="block text-sm font-semibold">Latar Solid</span>
                         <span class="block text-xs text-gray-500 mt-0.5">Tanpa foto latar</span>
                     </button>
                 </div>
 
-                {{-- Galeri Pemilih Foto Tipe Kamar --}}
-                <div x-show="source === 'room_image'" x-cloak class="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 space-y-4">
-                    @if($roomTypesWithImages->isEmpty())
-                        <p class="text-sm text-gray-600">
-                            Belum ada foto pada menu Tipe Kamar. Silakan unggah foto terlebih dahulu di menu <strong>Tipe Kamar</strong> atau pilih <strong>Unggah Foto Baru</strong>.
-                        </p>
-                    @else
-                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Klik foto kamar yang ingin ditampilkan sebagai latar judul Halaman Kamar:</p>
-                        <div class="space-y-4 max-h-[360px] overflow-y-auto custom-scrollbar pr-1">
-                            @foreach($roomTypesWithImages as $rt)
-                                <div>
-                                    <h3 class="text-xs font-bold text-gray-800 mb-2">{{ $rt->name }} ({{ $rt->images->count() }} foto)</h3>
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                        @foreach($rt->images as $ri)
+                {{-- Full-width 2-Column Workspace: Picker/Uploader on Left + Live Preview & Focal Point on Right --}}
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                    <div class="xl:col-span-7 space-y-4">
+                        {{-- Pemilih Foto Tipe Kamar --}}
+                        <div x-show="source === 'room_image'" x-cloak class="rounded-2xl border border-gray-200 bg-gray-50/60 p-4 space-y-3">
+                            <p class="text-xs font-semibold text-gray-700 uppercase tracking-wider">Klik foto kamar yang ingin ditampilkan sebagai latar judul halaman Kamar:</p>
+
+                            @if($roomTypesWithImages->isEmpty())
+                                <p class="text-sm text-gray-500">Belum ada foto tipe kamar. Unggah foto pada menu <a href="{{ route('admin.room-types.index') }}" class="text-primary-700 font-semibold underline">Tipe Kamar</a> atau pilih opsi <strong>Unggah Foto Baru</strong>.</p>
+                            @else
+                                <div class="space-y-4 max-h-96 overflow-y-auto pr-1 custom-scrollbar">
+                                    @foreach($roomTypesWithImages as $rt)
+                                        <div>
+                                            <p class="text-xs font-semibold text-gray-800 mb-2">{{ $rt->name }} ({{ $rt->images->count() }} foto)</p>
+                                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                                                @foreach($rt->images as $ri)
+                                                    <button type="button"
+                                                            @click="roomImageId = {{ $ri->id }}"
+                                                            :class="roomImageId === {{ $ri->id }} ? 'ring-2 ring-primary-600 border-primary-600' : 'border-gray-200 hover:border-gray-400'"
+                                                            class="group relative aspect-[16/10] rounded-xl overflow-hidden border bg-gray-200 focus:outline-none cursor-pointer">
+                                                        <img src="{{ $ri->thumb_url }}" alt="Foto {{ $rt->name }}" loading="lazy" class="w-full h-full object-cover">
+                                                        @if($ri->is_cover)
+                                                            <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/65 text-[10px] font-semibold text-white">Sampul</span>
+                                                        @endif
+                                                        <span x-show="roomImageId === {{ $ri->id }}" x-cloak
+                                                              class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-primary-600 text-white flex items-center justify-center shadow">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                                        </span>
+                                                    </button>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <x-form-error field="hero_room_image_id" />
+                        </div>
+
+                        {{-- Unggah Foto Baru --}}
+                        <div x-show="source === 'upload'" x-cloak class="space-y-3">
+                            <x-image-uploader
+                                name="hero_image"
+                                directory="settings"
+                                :variants="true"
+                                :max-width="2200"
+                                :quality="0.86"
+                                label="Unggah Foto Latar Halaman Kamar"
+                                hint="Format JPG, PNG, WEBP, atau AVIF (hingga 30 MB). Disarankan foto lanskap minimal 1600×700 piksel."
+                            />
+                            <noscript>
+                                <input type="file" name="hero_image_file" accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-gray-700">
+                            </noscript>
+                        </div>
+
+                        {{-- Info untuk mode Otomatis / Latar Solid --}}
+                        <div x-show="source === 'auto'" x-cloak class="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 text-sm text-gray-600 leading-relaxed">
+                            Mode <strong>Otomatis</strong> menampilkan foto sampul dari tipe kamar aktif urutan pertama secara otomatis sebagai latar banner halaman Kamar.
+                        </div>
+                        <div x-show="source === 'none'" x-cloak class="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 text-sm text-gray-600 leading-relaxed">
+                            Mode <strong>Latar Solid</strong> menampilkan header halaman Kamar dengan latar warna tenang tanpa foto latar.
+                        </div>
+
+                        @if(!empty($currentHero) && ($currentHero['source'] ?? '') === 'upload')
+                            <label class="inline-flex items-center gap-2 min-h-[40px] text-xs text-red-600 font-medium cursor-pointer select-none">
+                                <input type="checkbox" name="remove_hero_image" value="1" class="rounded border-gray-300 text-red-600 focus:ring-red-500">
+                                <span>Hapus file unggahan khusus dari penyimpanan</span>
+                            </label>
+                        @endif
+
+                        <x-form-error field="hero_image" />
+                        <x-form-error field="hero_image_file" />
+                        <x-form-error field="hero_image_focus" />
+                    </div>
+
+                    {{-- Pratinjau & Titik Fokus Foto (Kolom Kanan) --}}
+                    <div class="xl:col-span-5 space-y-4">
+                        <template x-if="source !== 'none' && previewUrl">
+                            <div class="space-y-4">
+                                <div class="rounded-2xl border border-gray-200 overflow-hidden bg-gray-900 shadow-xs">
+                                    <div class="aspect-[21/9] relative overflow-hidden">
+                                        <img :src="previewUrl"
+                                             :style="`object-position: ${focusCss}`"
+                                             alt="Pratinjau latar halaman kamar"
+                                             class="w-full h-full object-cover transition-[object-position] duration-300">
+                                        <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent flex items-end p-4">
+                                            <div class="text-white">
+                                                <span class="text-[10px] uppercase tracking-widest text-amber-200 block">Pratinjau Halaman Kamar</span>
+                                                <span class="text-base sm:text-lg font-bold">Tipe Kamar Kami</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-gray-50 rounded-2xl border border-gray-200 p-4">
+                                    <p class="text-xs font-semibold text-gray-800 mb-1">Titik Fokus Foto</p>
+                                    <p class="text-[11px] text-gray-500 mb-3 leading-snug">Pilih bagian penting foto agar tidak terpotong di layar HP maupun desktop.</p>
+                                    <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Titik fokus foto">
+                                        @foreach($focalPoints as $fKey => $fInfo)
                                             <button type="button"
-                                                    @click="roomImageId = {{ $ri->id }}; source = 'room_image'"
-                                                    :class="roomImageId === {{ $ri->id }} ? 'ring-2 ring-primary-600 border-primary-600' : 'border-gray-200 hover:border-gray-300'"
-                                                    class="group relative aspect-[16/10] rounded-xl overflow-hidden border bg-gray-200 text-left focus:outline-none cursor-pointer">
-                                                <img src="{{ $ri->thumb_url }}"
-                                                     alt="{{ $ri->alt_text ?? $rt->name }}"
-                                                     loading="lazy"
-                                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                                                @if($ri->is_cover)
-                                                    <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/65 text-[10px] font-semibold text-white">Sampul</span>
-                                                @endif
-                                                <span x-show="roomImageId === {{ $ri->id }}" x-cloak
-                                                      class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-primary-600 text-white flex items-center justify-center shadow">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
-                                                </span>
+                                                    @click="focus = @js($fKey)"
+                                                    :class="focus === @js($fKey) ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'"
+                                                    class="min-h-[38px] px-2 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer">
+                                                {{ $fInfo['label'] }}
                                             </button>
                                         @endforeach
                                     </div>
                                 </div>
-                            @endforeach
-                        </div>
-                    @endif
-                    <x-form-error field="hero_room_image_id" />
-                </div>
-
-                {{-- Unggah Foto Baru --}}
-                <div x-show="source === 'upload'" x-cloak class="space-y-3">
-                    <x-image-uploader
-                        name="hero_image"
-                        directory="settings"
-                        :variants="true"
-                        :max-width="2200"
-                        :quality="0.86"
-                        label="Unggah Foto Latar Halaman Kamar"
-                        hint="Format JPG, PNG, atau WEBP (maks. 15 MB). Disarankan foto lanskap minimal 1600×700 piksel."
-                    />
-                    <noscript>
-                        <input type="file" name="hero_image_file" accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-gray-700">
-                    </noscript>
-                </div>
-
-                {{-- Pratinjau & Titik Fokus Foto --}}
-                <div x-show="source !== 'none' && previewUrl" x-cloak class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-1">
-                    <div class="md:col-span-8 rounded-2xl border border-gray-200 overflow-hidden bg-gray-900">
-                        <div class="aspect-[21/9] relative overflow-hidden">
-                            <img :src="previewUrl"
-                                 :style="`object-position: ${focusCss}`"
-                                 alt="Pratinjau latar halaman kamar"
-                                 class="w-full h-full object-cover transition-[object-position] duration-300">
-                            <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent flex items-end p-4">
-                                <div class="text-white">
-                                    <span class="text-[10px] uppercase tracking-widest text-amber-200 block">Pratinjau Halaman Kamar</span>
-                                    <span class="text-base sm:text-lg font-bold">Tipe Kamar Kami</span>
-                                </div>
                             </div>
-                        </div>
-                    </div>
+                        </template>
 
-                    <div class="md:col-span-4 bg-gray-50 rounded-2xl border border-gray-200 p-3.5">
-                        <p class="text-xs font-semibold text-gray-800 mb-1">Titik Fokus Foto</p>
-                        <p class="text-[11px] text-gray-500 mb-2.5 leading-snug">Pilih bagian penting foto agar tidak terpotong di layar HP.</p>
-                        <div class="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Titik fokus foto">
-                            @foreach($focalPoints as $fKey => $fInfo)
-                                <button type="button"
-                                        @click="focus = @js($fKey)"
-                                        :class="focus === @js($fKey) ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'"
-                                        class="min-h-[36px] px-1.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer">
-                                    {{ $fInfo['label'] }}
-                                </button>
-                            @endforeach
-                        </div>
+                        <template x-if="source === 'none' || !previewUrl">
+                            <div class="rounded-2xl border border-dashed border-gray-200 bg-gray-50/70 p-6 text-center">
+                                <p class="text-sm font-semibold text-gray-700">Pratinjau Banner Halaman Kamar</p>
+                                <p class="text-xs text-gray-500 mt-1 leading-relaxed" x-text="source === 'none' ? 'Header halaman Kamar menggunakan latar solid tanpa gambar.' : 'Pilih atau unggah foto untuk melihat pratinjau langsung di sini.'"></p>
+                            </div>
+                        </template>
                     </div>
                 </div>
-
-                @if(!empty($currentHero) && ($currentHero['source'] ?? '') === 'upload')
-                    <label class="inline-flex items-center gap-2 min-h-[40px] text-xs text-red-600 font-medium cursor-pointer select-none">
-                        <input type="checkbox" name="remove_hero_image" value="1" class="rounded border-gray-300 text-red-600 focus:ring-red-500">
-                        <span>Hapus file unggahan khusus dari penyimpanan</span>
-                    </label>
-                @endif
-
-                <x-form-error field="hero_image" />
-                <x-form-error field="hero_image_file" />
-                <x-form-error field="hero_image_focus" />
             </section>
         @endif
 
-        {{-- Field Pengaturan Teks --}}
-        <div class="space-y-5">
+        {{-- Field Pengaturan Teks (Responsive Full-Width Grid) --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
             @foreach($fields as $key => $config)
-                <div>
+                @php
+                    $isFullSpan = ($config['input'] ?? null) === 'textarea' || in_array($key, ['map_url', 'meta_title'], true);
+                @endphp
+                <div class="{{ $isFullSpan ? 'lg:col-span-2' : '' }}">
                     <label for="{{ $key }}" class="block text-sm font-medium text-gray-700 mb-1.5">{{ $config['label'] }}</label>
 
                     @if(($config['input'] ?? null) === 'textarea')
@@ -243,7 +274,7 @@
                                name="{{ $key }}"
                                id="{{ $key }}"
                                value="{{ old($key, $values[$key] ?? '') }}"
-                               class="w-full sm:w-48 min-h-[44px] py-2.5 px-3.5 rounded-xl border-gray-300 shadow-xs text-sm focus:ring-primary-500 focus:border-primary-500">
+                               class="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl border-gray-300 shadow-xs text-sm focus:ring-primary-500 focus:border-primary-500">
                     @else
                         <input type="text"
                                name="{{ $key }}"
@@ -261,8 +292,8 @@
             @endforeach
         </div>
 
-        <div class="pt-2 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-end">
-            <x-loading-button class="w-full sm:w-auto min-h-[44px] justify-center">
+        <div class="pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-end">
+            <x-loading-button loading-text="Menyimpan..." class="w-full sm:w-auto min-h-[44px] justify-center">
                 Simpan Pengaturan
             </x-loading-button>
         </div>

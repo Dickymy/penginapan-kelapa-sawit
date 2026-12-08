@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\ImageUploadService;
+use App\Support\PublicMediaUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,19 +19,21 @@ class AdminUploadController extends Controller
         $maxMb = config('image.upload_max_mb', 15);
 
         $request->validate([
-            'file' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', "max:" . ($maxMb * 1024)],
+            'file' => ['required', 'file', 'mimes:jpeg,jpg,png,webp,gif,avif,bmp', 'max:' . ($maxMb * 1024)],
             'directory' => ['required', 'string', 'in:galleries,room-images,nearby-places,settings'],
             'variants' => ['nullable', 'boolean'],
+            'client_original_size' => ['nullable', 'integer', 'min:1'],
         ], [
             'file.required' => 'Pilih gambar untuk diunggah.',
-            'file.image' => 'File harus berupa gambar yang valid.',
-            'file.mimes' => 'Format gambar yang didukung: JPG, PNG, WEBP.',
+            'file.file' => 'File gagal diterima server. Coba pilih ulang gambar.',
+            'file.mimes' => 'Format gambar yang didukung: JPG, PNG, WEBP, GIF, AVIF, atau BMP.',
             'file.max' => "Ukuran gambar maksimal {$maxMb} MB.",
         ]);
 
         try {
             $file = $request->file('file');
-            $originalSize = (int) $file->getSize();
+            $receivedSize = (int) $file->getSize();
+            $originalSize = max($receivedSize, (int) $request->input('client_original_size', 0));
             $originalName = $file->getClientOriginalName();
             $directory = $request->input('directory');
             $disk = Storage::disk('public');
@@ -47,7 +50,7 @@ class AdminUploadController extends Controller
                     'success' => true,
                     'paths' => $paths,
                     'path' => $mainPath,
-                    'url' => Storage::url($paths['thumb'] ?? $paths['original'] ?? $mainPath),
+                    'url' => PublicMediaUrl::url($paths['thumb'] ?? $paths['original'] ?? $mainPath),
                     'size' => $storedSize,
                     'size_formatted' => $this->formatBytes($storedSize),
                     'original_name' => $originalName,
@@ -65,7 +68,7 @@ class AdminUploadController extends Controller
                 return response()->json([
                     'success' => true,
                     'path' => $path,
-                    'url' => Storage::url($path),
+                    'url' => PublicMediaUrl::url($path),
                     'size' => $storedSize,
                     'size_formatted' => $this->formatBytes($storedSize),
                     'original_name' => $originalName,

@@ -4,9 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Penginapan Kelapa Sawit — Penginapan di Kota Bangun II')</title>
+    @php
+        $defaultSeoTitle = \App\Models\Setting::get('seo', 'meta_title', '') ?: 'Penginapan Kelapa Sawit — Penginapan di Kota Bangun II';
+        $defaultSeoDescription = \App\Models\Setting::get('seo', 'meta_description', '') ?: 'Penginapan Kelapa Sawit — Penginapan bersih, nyaman, dan terjangkau di Kota Bangun II, Kutai Kartanegara. Fasilitas lengkap dengan reservasi online mudah.';
+    @endphp
+    <title>@yield('title', $defaultSeoTitle)</title>
     @yield('meta')
-    <meta name="description" content="@yield('meta_description', 'Penginapan Kelapa Sawit — Penginapan bersih, nyaman, dan terjangkau di Kota Bangun II, Kutai Kartanegara. Fasilitas lengkap dengan reservasi online mudah.')">
+    <meta name="description" content="@yield('meta_description', $defaultSeoDescription)">
     <link rel="canonical" href="{{ url()->current() }}">
 
     {{-- Open Graph / WhatsApp / Facebook --}}
@@ -25,7 +29,7 @@
     <meta name="twitter:image" content="@yield('og_image', $defaultOgImage)">
 
     <link rel="icon" href="{{ asset('images/logo.webp') }}" type="image/webp">
-    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <link rel="manifest" href="{{ asset('manifest.json') }}?v={{ file_exists(public_path('manifest.json')) ? filemtime(public_path('manifest.json')) : '1' }}">
     <link rel="preload" as="image" href="{{ asset('images/logo.webp') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,50 +43,104 @@
 <body class="min-h-screen flex flex-col bg-white text-gray-800 font-sans" x-data="{ scrollY: 0 }" @scroll.window.passive="scrollY = window.pageYOffset">
     <div id="page-progress-bar"></div>
 
-    {{-- Network Connectivity Status Banner (Online/Offline) --}}
+    {{-- Indikator Status Koneksi (tanpa Mode Offline) --}}
     <div x-data="{
-            isOnline: navigator.onLine,
-            showReconnected: false,
+            disconnected: false,
+            reconnected: false,
+            checking: false,
+            dismissed: false,
+            reconnectTimer: null,
+            async checkServer() {
+                if (this.checking) return;
+                this.checking = true;
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 4500);
+                    const res = await fetch('/up?t=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
+                    clearTimeout(timer);
+                    if (res.ok) {
+                        if (this.disconnected) {
+                            this.disconnected = false;
+                            this.dismissed = false;
+                            this.reconnected = true;
+                            clearTimeout(this.reconnectTimer);
+                            this.reconnectTimer = setTimeout(() => { this.reconnected = false; }, 2800);
+                        }
+                        return true;
+                    }
+                } catch (_) {
+                } finally {
+                    this.checking = false;
+                }
+                this.disconnected = true;
+                return false;
+            },
             init() {
-                window.addEventListener('offline', () => { this.isOnline = false; this.showReconnected = false; });
+                window.addEventListener('offline', () => {
+                    this.dismissed = false;
+                    setTimeout(() => {
+                        if (!navigator.onLine) this.checkServer();
+                    }, 600);
+                });
                 window.addEventListener('online', () => {
-                    this.isOnline = true;
-                    this.showReconnected = true;
-                    setTimeout(() => { this.showReconnected = false; }, 3500);
+                    this.checkServer();
                 });
             }
          }"
          x-cloak
-         class="fixed top-0 left-0 right-0 z-50 pointer-events-none select-none">
-        
-        {{-- Offline Warning Banner --}}
-        <div x-show="!isOnline"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="-translate-y-full opacity-0"
+         class="fixed bottom-20 lg:bottom-6 left-4 right-4 sm:right-auto sm:left-6 sm:w-[390px] z-50 pointer-events-none">
+
+        {{-- Pemberitahuan Koneksi Terputus --}}
+        <div x-show="disconnected && !dismissed"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="translate-y-3 opacity-0"
              x-transition:enter-end="translate-y-0 opacity-100"
-             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="translate-y-0 opacity-100"
-             x-transition:leave-end="-translate-y-full opacity-0"
-             class="bg-amber-600 text-white px-4 py-2 text-center text-xs sm:text-sm font-semibold shadow-md flex items-center justify-center gap-2 pointer-events-auto">
-            <svg class="w-4 h-4 animate-pulse shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 2.829a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.167-9.238m7.824 2.167a1 1 0 111.414 1.414m-1.414-1.414L3 3m8.293 8.293l1.414 1.414"/>
-            </svg>
-            <span>Koneksi internet terputus. Pastikan internet aktif sebelum memesan kamar.</span>
+             x-transition:leave-end="translate-y-3 opacity-0"
+             role="status"
+             aria-live="polite"
+             class="pointer-events-auto bg-white border border-gray-200/95 rounded-xl shadow-[0_8px_28px_rgba(15,23,42,0.10)] p-3.5 sm:p-4 flex items-start gap-3">
+            <div class="mt-0.5 text-gray-500 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 3l18 18M8.53 16.11a6 6 0 016.95 0M5 12.55a10.94 10.94 0 015.17-2.39m6.55.9a10.94 10.94 0 012.28 1.49M1.42 9a15.91 15.91 0 014.7-2.88m4.59-1.07A16 16 0 0122.58 9M12 20h.01"/>
+                </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-gray-900 leading-snug">Koneksi internet terputus</p>
+                <p class="text-xs text-gray-600 mt-0.5 leading-relaxed">Periksa jaringan Wi-Fi atau data seluler Anda sebelum melanjutkan.</p>
+                <div class="mt-2.5 flex items-center gap-2">
+                    <button type="button"
+                            @click="checkServer()"
+                            :disabled="checking"
+                            class="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 active:scale-[0.98] text-white text-xs font-semibold transition disabled:opacity-60 cursor-pointer">
+                        <span x-show="!checking">Coba lagi</span>
+                        <span x-show="checking" x-cloak>Memeriksa...</span>
+                    </button>
+                    <button type="button"
+                            @click="dismissed = true"
+                            class="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100 active:bg-gray-200 transition cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
+            </div>
         </div>
 
-        {{-- Reconnected Success Banner --}}
-        <div x-show="showReconnected && isOnline"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="-translate-y-full opacity-0"
+        {{-- Pemberitahuan Terhubung Kembali --}}
+        <div x-show="reconnected && !disconnected"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="translate-y-2 opacity-0"
              x-transition:enter-end="translate-y-0 opacity-100"
-             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="translate-y-0 opacity-100"
-             x-transition:leave-end="-translate-y-full opacity-0"
-             class="bg-emerald-600 text-white px-4 py-2 text-center text-xs sm:text-sm font-semibold shadow-md flex items-center justify-center gap-2 pointer-events-auto">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+             x-transition:leave-end="translate-y-2 opacity-0"
+             role="status"
+             aria-live="polite"
+             class="pointer-events-auto inline-flex items-center gap-2 bg-gray-900 text-white rounded-xl px-3.5 py-2.5 shadow-lg text-xs sm:text-sm font-medium">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
             </svg>
-            <span>Koneksi internet terhubung kembali!</span>
+            <span>Koneksi kembali terhubung</span>
         </div>
     </div>
     {{-- Header (100% Solid White — Tidak Tembus ke Background) --}}
@@ -663,15 +721,22 @@
 
     @stack('scripts')
     <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js').then((reg) => {
-                    // ServiceWorker successfully registered
-                }).catch((err) => {
-                    // Registration failed gracefully
-                });
-            });
-        }
+        (function () {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                    regs.forEach(function (reg) {
+                        reg.unregister();
+                    });
+                }).catch(function () {});
+            }
+            if ('caches' in window) {
+                caches.keys().then(function (keys) {
+                    keys.forEach(function (key) {
+                        caches.delete(key);
+                    });
+                }).catch(function () {});
+            }
+        })();
     </script>
 </body>
 </html>

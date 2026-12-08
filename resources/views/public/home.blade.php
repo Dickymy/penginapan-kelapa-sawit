@@ -41,10 +41,12 @@
             {{-- Hanya Menampilkan Harga Kamar Mulai Dari --}}
             @if($cheapestPrice)
                 <div class="mt-6" style="--stagger: 3;">
-                    <div class="inline-flex items-baseline gap-2.5 px-5 py-3 rounded-2xl hero-price-badge">
-                        <span class="text-xs sm:text-sm font-medium text-[#f3dfc1]">Mulai dari</span>
-                        <strong class="font-display text-2xl sm:text-3xl font-semibold text-white tracking-tight">Rp{{ number_format($cheapestPrice, 0, ',', '.') }}</strong>
-                        <span class="text-xs sm:text-sm text-sand-100/85">/ malam</span>
+                    <div class="hero-price-badge inline-flex flex-col gap-0.5 pl-3.5 py-0.5">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] text-[#f3dfc1]">Mulai dari</span>
+                        <div class="flex items-baseline gap-1.5 flex-wrap">
+                            <strong class="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight leading-none tabular-nums">Rp{{ number_format($cheapestPrice, 0, ',', '.') }}</strong>
+                            <span class="text-xs sm:text-sm font-medium text-sand-100/80">/ malam</span>
+                        </div>
                     </div>
                 </div>
             @endif
@@ -169,6 +171,10 @@
                             <span x-show="submitting" x-cloak>Mencari...</span>
                         </button>
                     </div>
+                    <p x-show="guestCount > 2" x-cloak
+                       class="md:col-span-4 text-xs text-amber-900 bg-amber-50 border border-amber-200/80 rounded-xl px-3.5 py-2 leading-relaxed">
+                        Untuk jumlah tamu yang melebihi kapasitas standar kamar, kamar yang tersedia tetap dapat dipesan dengan tambahan <strong>Extra Bed</strong> di halaman pemesanan.
+                    </p>
                 </form>
             </div>
         </section>
@@ -253,16 +259,16 @@
                             </div>
                         @endif
                     </a>
-                    <div class="p-5 flex-1 flex flex-col justify-between">
+                    <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                         <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900">
                             <a href="{{ route('rooms.show', $type->slug) }}" class="hover:text-primary-700 transition-colors">{{ $type->name }}</a>
                         </h3>
-                        <div class="mt-4 pt-4 border-t border-sand-100 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <span class="text-gray-900 font-bold text-lg whitespace-nowrap">Rp{{ number_format($type->base_price, 0, ',', '.') }}</span>
+                        <div class="mt-4 pt-3.5 border-t border-sand-100 flex items-center justify-between gap-2.5">
+                            <div class="min-w-0 flex items-baseline gap-1 flex-wrap">
+                                <span class="text-gray-900 font-bold text-lg tabular-nums whitespace-nowrap">Rp{{ number_format($type->base_price, 0, ',', '.') }}</span>
                                 <span class="text-xs sm:text-sm text-gray-500 whitespace-nowrap">/ malam</span>
                             </div>
-                            <a href="{{ route('rooms.show', $type->slug) }}" class="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition active:scale-[0.98] whitespace-nowrap">
+                            <a href="{{ route('rooms.show', $type->slug) }}" class="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 sm:px-4 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition active:scale-[0.98] whitespace-nowrap">
                                 Lihat Detail
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                             </a>
@@ -333,7 +339,7 @@
                     <div class="aspect-[4/3] overflow-hidden bg-gray-100 relative">
                         @if($place->image)
                             <x-lazy-image
-                                :src="Storage::url($place->image)"
+                                :src="$place->image_url"
                                 :alt="$place->name"
                                 class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500 ease-out"
                                 container-class="w-full h-full"

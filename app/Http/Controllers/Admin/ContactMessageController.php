@@ -12,9 +12,8 @@ class ContactMessageController extends Controller
     {
         $query = ContactMessage::latest();
 
-        if ($request->has('status') && $request->status !== 'all') {
-            $isRead = $request->status === 'read';
-            $query->where('is_read', $isRead);
+        if ($request->filled('status') && in_array($request->status, ['read', 'unread'], true)) {
+            $query->where('is_read', $request->status === 'read');
         }
 
         $messages = $query->paginate(15)->withQueryString();

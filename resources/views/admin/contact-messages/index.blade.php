@@ -13,7 +13,7 @@
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
     <!-- Filters -->
     <div class="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-        <div class="flex space-x-2">
+        <div class="flex flex-wrap gap-2">
             <a href="{{ route('admin.contact-messages.index', ['status' => 'all']) }}" 
                class="px-4 py-2 text-sm font-medium rounded-lg {{ !request('status') || request('status') == 'all' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50' }}">
                 Semua Pesan
@@ -27,6 +27,10 @@
                         {{ $unreadCount }}
                     </span>
                 @endif
+            </a>
+            <a href="{{ route('admin.contact-messages.index', ['status' => 'read']) }}" 
+               class="px-4 py-2 text-sm font-medium rounded-lg {{ request('status') == 'read' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50' }}">
+                Sudah Dibaca
             </a>
         </div>
     </div>

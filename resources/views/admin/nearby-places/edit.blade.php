@@ -194,12 +194,12 @@
                                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                                 Foto Aktif Saat Ini
                             </span>
-                            <a href="{{ Storage::url($nearbyPlace->image) }}" target="_blank" class="text-[11px] font-semibold text-emerald-600 hover:underline">
+                            <a href="{{ $nearbyPlace->image_url }}" target="_blank" class="text-[11px] font-semibold text-emerald-600 hover:underline">
                                 Buka Ukuran Asli
                             </a>
                         </div>
                         <div class="relative aspect-video rounded-xl overflow-hidden bg-gray-200 border border-gray-300 shadow-inner">
-                            <img src="{{ Storage::url($nearbyPlace->image) }}" alt="{{ $nearbyPlace->name }}" class="w-full h-full object-cover">
+                            <img src="{{ $nearbyPlace->image_url }}" alt="{{ $nearbyPlace->name }}" class="w-full h-full object-cover">
                         </div>
                     </div>
                 @endif

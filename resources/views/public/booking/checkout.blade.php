@@ -459,19 +459,20 @@
                         </div>
                     </div>
 
-                    @if($guestCount > 2)
+                    @if($guestCount > $roomType->capacity)
                     <div class="mb-4 bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex items-start gap-3">
                         <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                        <div>
-                            <p class="text-xs font-bold text-amber-900">Rekomendasi Penambahan Kasur (Extra Bed)</p>
-                            <p class="text-xs text-amber-800 mt-0.5 leading-relaxed">Anda memesan untuk <strong>{{ $guestCount }} orang</strong>. Anda dapat mencentang Kasur Ekstra di bawah ini agar istirahat keluarga/rekan Anda tetap lega.</p>
+                        <div class="min-w-0">
+                            <p class="text-xs sm:text-sm font-bold text-amber-950">Rekomendasi Penambahan Kasur (Extra Bed)</p>
+                            <p class="text-xs text-amber-900 mt-0.5 leading-relaxed">Anda memesan untuk <strong>{{ $guestCount }} tamu</strong>, melebihi kapasitas standar <strong>{{ $roomType->name }}</strong> ({{ $roomType->capacity }} tamu). Silakan centang layanan <strong>Extra Bed</strong> di bawah ini agar istirahat keluarga/rekan Anda tetap nyaman.</p>
                         </div>
                     </div>
                     @endif
 
                     <div class="space-y-3.5">
                         @foreach($addons as $index => $addon)
-                        <div class="addon-item flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3.5 last:border-0 last:pb-0"
+                        @php $isRecommendedExtraBed = $guestCount > $roomType->capacity && $addon->isExtraBed(); @endphp
+                        <div class="addon-item flex flex-col sm:flex-row sm:items-center justify-between gap-3 {{ $isRecommendedExtraBed ? 'bg-amber-50/60 border border-amber-200 rounded-xl p-3.5' : 'border-b border-gray-100 pb-3.5 last:border-0 last:pb-0' }}"
                              data-price="{{ $addon->price }}"
                              x-data="{ selected: false, qty: 1 }">
                             <label for="addon-{{ $index }}" class="flex items-start gap-3 cursor-pointer flex-1 min-w-0 py-1">
@@ -480,7 +481,14 @@
                                        @change="$nextTick(() => updateAddonTotal())"
                                        class="addon-checkbox mt-0.5 h-5 w-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500 cursor-pointer shrink-0">
                                 <span class="min-w-0">
-                                    <span class="block text-sm font-semibold text-gray-900">{{ $addon->name }}</span>
+                                    <span class="flex flex-wrap items-center gap-2">
+                                        <span class="text-sm font-semibold text-gray-900">{{ $addon->name }}</span>
+                                        @if($isRecommendedExtraBed)
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                                                Disarankan
+                                            </span>
+                                        @endif
+                                    </span>
                                     @if($addon->description)
                                     <span class="block text-xs text-gray-500 mt-0.5 leading-relaxed">{{ $addon->description }}</span>
                                     @endif
@@ -683,7 +691,10 @@
                         <div class="min-w-0 flex-1">
                             <h3 class="font-bold text-gray-900 text-sm leading-snug">{{ $roomType->name }}</h3>
                             <div class="flex items-center gap-1.5 text-xs text-gray-500 mt-1 flex-wrap">
-                                <span>{{ $roomType->capacity }} Tamu</span>
+                                <span>{{ $guestCount }} Tamu</span>
+                                @if($guestCount > $roomType->capacity)
+                                    <span class="text-amber-700 font-medium">&bull; Kapasitas standar {{ $roomType->capacity }}</span>
+                                @endif
                                 @if($roomType->bed_type)
                                     <span>&bull; {{ $roomType->bed_type }}</span>
                                 @endif
@@ -860,7 +871,10 @@
                     <div class="min-w-0 flex-1">
                         <h4 class="font-bold text-gray-900 text-sm truncate leading-snug">{{ $roomType->name }}</h4>
                         <p class="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                            <span>{{ $roomType->capacity ?? 2 }} Tamu</span>
+                            <span>{{ $guestCount }} Tamu</span>
+                            @if($guestCount > $roomType->capacity)
+                                <span class="text-amber-700 font-medium">&bull; Kapasitas standar {{ $roomType->capacity }}</span>
+                            @endif
                             <span>&bull;</span>
                             <span>{{ $roomType->bed_type ?? '1 Tempat Tidur' }}</span>
                         </p>

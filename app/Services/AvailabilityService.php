@@ -17,15 +17,17 @@ class AvailabilityService
      * Search available room types for given dates and guest count.
      * Informational — not authoritative for booking.
      */
-    public function searchAvailableRoomTypes(Carbon $checkIn, Carbon $checkOut, int $guestCount): Collection
+    public function searchAvailableRoomTypes(Carbon $checkIn, Carbon $checkOut, int $guestCount, ?string $preferredSlug = null): Collection
     {
+        // Tampilkan seluruh tipe kamar aktif tanpa menyembunyikan kamar karena jumlah tamu melebihi kapasitas;
+        // ketidaktersediaan hanya disebabkan oleh booking aktif / blokir kamar pada tanggal tersebut,
+        // sedangkan kelebihan tamu direkomendasikan menambah layanan Extra Bed.
         $roomTypes = RoomType::active()
-            ->where('capacity', '>=', $guestCount)
             ->ordered()
             ->with(['images', 'facilities' => fn ($q) => $q->active()->ordered()])
             ->get();
 
-        $results = $roomTypes->map(function (RoomType $roomType) use ($checkIn, $checkOut) {
+        $results = $roomTypes->map(function (RoomType $roomType) use ($checkIn, $checkOut, $guestCount) {
             $rooms = Room::where('room_type_id', $roomType->id)
                 ->sellable()
                 ->orderBy('sort_order')
@@ -86,11 +88,26 @@ class AvailabilityService
                 'available_rooms' => $availableRooms,
                 'blocked_rooms' => $blockedRooms,
                 'booked_rooms' => $bookedRooms,
+                'exceeds_capacity' => $guestCount > $roomType->capacity,
+                'extra_guests' => max(0, $guestCount - $roomType->capacity),
             ];
         });
 
-        // Sort: Available first, then unavailable
-        return $results->sortByDesc(fn ($item) => $item['available_count'] > 0 ? 1 : 0)->values();
+        // Sort:
+        // 1. Kamar pilihan tamu (dari halaman detail) selalu paling atas
+        // 2. Kamar tersedia sebelum kamar penuh/diblokir
+        // 3. Kamar yang sesuai kapasitas sebelum yang perlu Extra Bed (dan selisih ekstra terkecil lebih dulu)
+        // 4. Urutan default tipe kamar (sort_order, id)
+        return $results
+            ->sortBy(fn ($item) => [
+                ($preferredSlug && $item['room_type']->slug === $preferredSlug) ? 0 : 1,
+                $item['available_count'] > 0 ? 0 : 1,
+                $item['exceeds_capacity'] ? 1 : 0,
+                $item['extra_guests'],
+                $item['room_type']->sort_order ?? 0,
+                $item['room_type']->id,
+            ])
+            ->values();
     }
 
     /**

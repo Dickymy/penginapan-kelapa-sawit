@@ -32,21 +32,23 @@ class RateOverrideController extends Controller
 
         $start = Carbon::parse($validated['start_date']);
         $end = Carbon::parse($validated['end_date']);
-        $days = $start->diffInDays($end);
+        $days = (int) $start->diffInDays($end);
 
-        for ($i = 0; $i <= $days; $i++) {
-            $currentDate = $start->copy()->addDays($i)->format('Y-m-d');
-            RateOverride::updateOrCreate(
-                [
-                    'room_type_id' => $validated['room_type_id'],
-                    'date' => $currentDate,
-                ],
-                [
-                    'price' => $validated['price'],
-                    'label' => $validated['label'],
-                ]
-            );
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($start, $days, $validated) {
+            for ($i = 0; $i <= $days; $i++) {
+                $currentDate = $start->copy()->addDays($i)->format('Y-m-d');
+                RateOverride::updateOrCreate(
+                    [
+                        'room_type_id' => $validated['room_type_id'],
+                        'date' => $currentDate,
+                    ],
+                    [
+                        'price' => (int) $validated['price'],
+                        'label' => $validated['label'] ?? null,
+                    ]
+                );
+            }
+        });
 
         return redirect()->route('admin.rate-overrides.index', ['room_type_id' => $validated['room_type_id']])
             ->with('success', 'Harga khusus berhasil disimpan untuk rentang tanggal tersebut.');

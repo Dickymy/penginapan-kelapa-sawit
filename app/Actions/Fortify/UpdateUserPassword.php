@@ -29,7 +29,7 @@ class UpdateUserPassword implements UpdatesUserPasswords
         ])->validateWithBag('updatePassword');
 
         // Pastikan kata sandi baru berbeda dari yang lama
-        if (Hash::check($input['password'], $user->password)) {
+        if (filled($user->password) && Hash::check($input['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'password' => 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.',
             ])->errorBag('updatePassword');

@@ -117,6 +117,12 @@ aria-label="Notifikasi"
 @if(session('error'))
 <script>document.addEventListener('alpine:init', () => { setTimeout(() => window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: @json(session('error')) }})), 100) })</script>
 @endif
+@if(session('warning'))
+<script>document.addEventListener('alpine:init', () => { setTimeout(() => window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'warning', message: @json(session('warning')) }})), 100) })</script>
+@endif
+@if(session('status'))
+<script>document.addEventListener('alpine:init', () => { setTimeout(() => window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: @json(session('status')) }})), 100) })</script>
+@endif
 @if(session('toast_error'))
 <script>document.addEventListener('alpine:init', () => { setTimeout(() => window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: @json(session('toast_error')) }})), 100) })</script>
 @endif

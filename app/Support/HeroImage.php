@@ -204,10 +204,9 @@ class HeroImage
      */
     private static function fromStoragePaths(array $paths, string $alt, string $focus, string $source): array
     {
-        $disk = Storage::disk('public');
-        $largeUrl = $disk->url($paths['large']);
-        $mediumUrl = $disk->url($paths['medium']);
-        $thumbUrl = $disk->url($paths['thumb']);
+        $largeUrl = PublicMediaUrl::url($paths['large']);
+        $mediumUrl = PublicMediaUrl::url($paths['medium']);
+        $thumbUrl = PublicMediaUrl::url($paths['thumb']);
 
         $srcsetParts = array_unique([
             "{$thumbUrl} 480w",

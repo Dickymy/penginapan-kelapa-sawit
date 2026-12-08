@@ -23,7 +23,7 @@ class ResetUserPassword implements ResetsUserPasswords
     {
         $rules = $this->passwordRules();
         $rules[] = function ($attribute, $value, $fail) use ($user) {
-            if (Hash::check($value, $user->password)) {
+            if (filled($user->password) && Hash::check($value, $user->password)) {
                 $fail('Kata sandi baru tidak boleh sama dengan kata sandi Anda saat ini. Silakan gunakan kata sandi yang lain demi keamanan.');
             }
         };

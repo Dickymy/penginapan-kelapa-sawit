@@ -19,12 +19,10 @@ class RoomController extends Controller
     {
         $roomTypes = RoomType::active()
             ->ordered()
-            ->with(['images', 'facilities' => fn ($q) => $q->active()->ordered(), 'rooms' => fn($q) => $q->active()])
+            ->with(['images', 'facilities' => fn ($q) => $q->active()->ordered(), 'rooms' => fn ($q) => $q->active()])
             ->get();
 
-        $facilities = \App\Models\Facility::active()->ordered()->get();
-
-        return view('public.rooms.index', compact('roomTypes', 'facilities'));
+        return view('public.rooms.index', compact('roomTypes'));
     }
 
     public function show(string $slug): View

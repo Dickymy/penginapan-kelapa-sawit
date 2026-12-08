@@ -68,6 +68,7 @@
 
     <div>
         <label class="inline-flex items-center">
+            <input type="hidden" name="is_active" value="0">
             <input type="checkbox" name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }} class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
             <span class="ml-2 text-sm text-gray-700">Aktif</span>
         </label>

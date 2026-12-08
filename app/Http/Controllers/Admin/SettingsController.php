@@ -122,14 +122,20 @@ class SettingsController extends Controller
 
         foreach ($fields as $key => $config) {
             if ($request->has($key)) {
+                $value = $request->input($key) ?? '';
                 Setting::set(
                     $group,
                     $key,
-                    $request->input($key) ?? '',
+                    $value,
                     $adminId,
                     $config['type'],
                     $config['public'] ?? false
                 );
+
+                // Keep legacy map_link key synchronized when admin updates map_url
+                if ($group === 'contact' && $key === 'map_url') {
+                    Setting::set('contact', 'map_link', $value, $adminId, 'url', true);
+                }
             }
         }
 
@@ -192,6 +198,11 @@ class SettingsController extends Controller
 
         if ($request->filled('hero_source')) {
             $selectedSource = (string) $request->input('hero_source');
+
+            if ($selectedSource === 'upload' && ! $existingUploadPaths) {
+                throw new \InvalidArgumentException('Silakan unggah foto terlebih dahulu sebelum memilih sumber Unggah Foto Baru.');
+            }
+
             Setting::set('general', 'hero_source', $selectedSource, $adminId, 'string', true);
 
             if ($selectedSource === 'room_image' && $request->filled('hero_room_image_id')) {

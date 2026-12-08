@@ -15,6 +15,7 @@ class FacilityController extends Controller
     public function index(): View
     {
         $facilities = Facility::withCount('roomTypes')->ordered()->get();
+
         return view('admin.facilities.index', compact('facilities'));
     }
 
@@ -26,8 +27,12 @@ class FacilityController extends Controller
     public function store(StoreFacilityRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $data['slug'] ?? Str::slug($data['name']);
+        $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? null, $data['name']);
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
+        $data['sort_order'] = $data['sort_order'] ?? 0;
+
         Facility::create($data);
+
         return redirect()->route('admin.facilities.index')->with('success', 'Fasilitas berhasil ditambahkan.');
     }
 
@@ -39,8 +44,12 @@ class FacilityController extends Controller
     public function update(UpdateFacilityRequest $request, Facility $facility): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $data['slug'] ?? Str::slug($data['name']);
+        $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? null, $data['name'], $facility->id);
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : $facility->is_active;
+        $data['sort_order'] = $data['sort_order'] ?? 0;
+
         $facility->update($data);
+
         return redirect()->route('admin.facilities.index')->with('success', 'Fasilitas berhasil diperbarui.');
     }
 
@@ -51,6 +60,25 @@ class FacilityController extends Controller
         }
 
         $facility->delete();
+
         return redirect()->route('admin.facilities.index')->with('success', 'Fasilitas berhasil dihapus.');
+    }
+
+    private function resolveUniqueSlug(?string $customSlug, string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug(filled($customSlug) ? $customSlug : $name) ?: 'fasilitas';
+        $slug = $base;
+        $counter = 2;
+
+        while (
+            Facility::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
     }
 }

@@ -50,6 +50,7 @@
             </div>
             <div class="flex items-center pt-6">
                 <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" name="is_active" value="1" @checked(old('is_active', true)) class="rounded border-gray-300 text-primary-600 focus:ring-primary-500 w-5 h-5">
                     <span class="text-sm font-medium text-gray-700">Aktif</span>
                 </label>

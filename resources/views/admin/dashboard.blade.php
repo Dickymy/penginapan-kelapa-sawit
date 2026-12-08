@@ -54,7 +54,7 @@
             <p class="text-sm font-medium text-red-800">{{ $needsAttention }} reservasi membutuhkan perhatian</p>
             <p class="text-xs text-red-600">Pembayaran terlambat atau masalah lain yang perlu ditinjau.</p>
         </div>
-        <a href="{{ route('admin.bookings.index') }}" class="text-sm font-medium text-red-700 hover:underline flex-shrink-0">Periksa →</a>
+        <a href="{{ route('admin.bookings.index', ['needs_attention' => 1]) }}" class="text-sm font-semibold text-red-700 hover:underline flex-shrink-0">Periksa →</a>
     </div>
     @endif
 

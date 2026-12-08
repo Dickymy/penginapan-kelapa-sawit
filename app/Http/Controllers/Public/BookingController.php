@@ -34,7 +34,7 @@ class BookingController extends Controller
             'room_type_id' => ['required', 'exists:room_types,id'],
             'check_in' => ['required', 'date', 'after_or_equal:today'],
             'check_out' => ['required', 'date', 'after:check_in'],
-            'guest_count' => ['required', 'integer', 'min:1'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
         ]);
 
         $roomType = RoomType::with('images')->findOrFail($validated['room_type_id']);
@@ -137,7 +137,7 @@ class BookingController extends Controller
             'room_type_id' => ['required', 'exists:room_types,id'],
             'check_in' => ['required', 'date', 'after_or_equal:today'],
             'check_out' => ['required', 'date', 'after:check_in'],
-            'guest_count' => ['required', 'integer', 'min:1'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
             'guest_name' => ['required', 'string', 'max:150'],
             'guest_email' => ['required', 'email', 'max:191'],
             'guest_whatsapp' => ['required', 'string', 'max:32'],

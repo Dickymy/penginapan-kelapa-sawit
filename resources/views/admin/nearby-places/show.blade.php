@@ -59,7 +59,7 @@
                 <div class="relative aspect-[4/3] bg-gray-100 overflow-hidden group cursor-pointer"
                      @click="zoomOpen = true">
                     @if($nearbyPlace->image)
-                        <img src="{{ Storage::url($nearbyPlace->image) }}" alt="{{ $nearbyPlace->name }}" 
+                        <img src="{{ $nearbyPlace->image_url }}" alt="{{ $nearbyPlace->name }}" 
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                         <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
                             <span class="bg-black/60 backdrop-blur-sm px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
@@ -181,7 +181,7 @@
                     </button>
                 </div>
                 <div class="p-2 sm:p-4 bg-gray-950 flex items-center justify-center max-h-[75vh]">
-                    <img src="{{ Storage::url($nearbyPlace->image) }}" class="max-h-[70vh] w-auto max-w-full object-contain rounded-xl shadow-lg">
+                    <img src="{{ $nearbyPlace->image_url }}" class="max-h-[70vh] w-auto max-w-full object-contain rounded-xl shadow-lg">
                 </div>
                 <div class="p-3 bg-gray-50 flex justify-end">
                     <button type="button" @click="zoomOpen = false" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold rounded-xl transition">

@@ -118,10 +118,9 @@ html, body {
     background-image: linear-gradient(180deg var(--in-oklab), #1a533c 0%, #133f2f 100%);
 }
 
-/* Plain translucent price badge (no blur, no heavy shadow) */
+/* Clean editorial price callout (distinct from CTA buttons) */
 .hero-price-badge {
-    background-color: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-left: 2.5px solid rgba(229, 195, 156, 0.85);
 }
 
 /* Soothing homepage canvas & alternating nature-inspired section bands */
@@ -147,7 +146,7 @@ html, body {
 
 @media (forced-colors: active) {
     .hero-price-badge {
-        border: 1px solid CanvasText;
+        border-left: 2.5px solid CanvasText;
     }
 }
 
@@ -303,29 +302,29 @@ html, body {
             animation-range: exit 15% exit 85%;
         }
 
-        /* 3. Differentiated content reveals (enter once, remain visible) */
+        /* 3. Subtle content reveals (reach full opacity early, never leave cards faded on mobile) */
         .reveal-heading {
             animation: scrollRiseHeading linear both;
             animation-timeline: view();
-            animation-range: entry 4% cover 26%;
+            animation-range: entry 0% entry 25%;
         }
 
         .reveal-card {
             animation: scrollRiseCard linear both;
             animation-timeline: view();
-            animation-range: entry calc(4% + var(--card-index, 0) * 4%) cover calc(26% + var(--card-index, 0) * 5%);
+            animation-range: entry 0% entry 25%;
         }
 
         .reveal-photo {
             animation: scrollUnveilPhoto linear both;
             animation-timeline: view();
-            animation-range: entry 4% cover 32%;
+            animation-range: entry 0% entry 30%;
         }
 
         .reveal-calm {
             animation: scrollFadeCalm linear both;
             animation-timeline: view();
-            animation-range: entry 4% cover 24%;
+            animation-range: entry 0% entry 25%;
         }
     }
 }
@@ -364,8 +363,8 @@ html, body {
 
 @keyframes scrollRiseHeading {
     from {
-        opacity: 0;
-        transform: translateY(16px);
+        opacity: 0.7;
+        transform: translateY(10px);
     }
     to {
         opacity: 1;
@@ -375,8 +374,8 @@ html, body {
 
 @keyframes scrollRiseCard {
     from {
-        opacity: 0;
-        transform: translateY(20px);
+        opacity: 0.8;
+        transform: translateY(12px);
     }
     to {
         opacity: 1;
@@ -386,8 +385,8 @@ html, body {
 
 @keyframes scrollUnveilPhoto {
     from {
-        opacity: 0.78;
-        transform: scale(1.035);
+        opacity: 1;
+        transform: scale(1.02);
     }
     to {
         opacity: 1;
@@ -396,8 +395,14 @@ html, body {
 }
 
 @keyframes scrollFadeCalm {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+    from {
+        opacity: 0.85;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Hide scrollbar utility */

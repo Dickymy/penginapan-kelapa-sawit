@@ -233,10 +233,14 @@ class LoyaltyPointService
     public function adjustPoints(User $user, int $points, string $reason, Admin $admin): void
     {
         DB::transaction(function () use ($user, $points, $reason, $admin) {
-            $user = User::where('id', $user->id)->lockForUpdate()->first();
+            $user = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
             $currentBalance = $this->getBalance($user);
 
-            LoyaltyTransaction::create([
+            if ($points < 0 && ($currentBalance + $points) < 0) {
+                throw new \InvalidArgumentException("Pengurangan melebihi saldo poin member saat ini ({$currentBalance} poin).");
+            }
+
+            $tx = LoyaltyTransaction::create([
                 'user_id' => $user->id,
                 'type' => LoyaltyTransactionType::Adjustment->value,
                 'points' => $points,
@@ -245,8 +249,37 @@ class LoyaltyPointService
                 'description' => $reason,
                 'expires_at' => $points > 0 ? now()->addMonths(config('loyalty.expiry_months', 18)) : null,
                 'created_by_admin_id' => $admin->id,
-                'idempotency_key' => 'adjust:' . hash('sha256', $user->id . ':' . $points . ':' . $reason . ':' . $admin->id . ':' . now()->toDateString()),
+                'idempotency_key' => 'adjust:' . \Illuminate\Support\Str::uuid(),
             ]);
+
+            // When deducting points manually, also consume FIFO remaining_points from active lots
+            if ($points < 0) {
+                $remainingToDeduct = abs($points);
+                $lots = LoyaltyTransaction::where('user_id', $user->id)
+                    ->where('remaining_points', '>', 0)
+                    ->whereIn('type', [LoyaltyTransactionType::Earn->value, LoyaltyTransactionType::Adjustment->value])
+                    ->orderByRaw('CASE WHEN expires_at IS NULL THEN 1 ELSE 0 END')
+                    ->orderBy('expires_at')
+                    ->orderBy('created_at')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($lots as $lot) {
+                    if ($remainingToDeduct <= 0) {
+                        break;
+                    }
+                    $take = min($remainingToDeduct, $lot->remaining_points);
+
+                    LoyaltyPointAllocation::create([
+                        'debit_transaction_id' => $tx->id,
+                        'credit_transaction_id' => $lot->id,
+                        'points' => $take,
+                    ]);
+
+                    $lot->decrement('remaining_points', $take);
+                    $remainingToDeduct -= $take;
+                }
+            }
 
             $user->update(['loyalty_balance_cache' => $currentBalance + $points]);
         });

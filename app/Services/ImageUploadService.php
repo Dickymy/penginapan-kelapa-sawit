@@ -9,10 +9,13 @@ use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
 
 class ImageUploadService
 {
     private ImageManager $manager;
+
+    private ?ImageManager $fallbackManager = null;
 
     public function __construct()
     {
@@ -20,18 +23,21 @@ class ImageUploadService
 
         if ($driver === 'imagick' && extension_loaded('imagick')) {
             $this->manager = new ImageManager(new ImagickDriver());
+            if (extension_loaded('gd')) {
+                $this->fallbackManager = new ImageManager(new GdDriver());
+            }
         } else {
             $this->manager = new ImageManager(new GdDriver());
+            if (extension_loaded('imagick')) {
+                $this->fallbackManager = new ImageManager(new ImagickDriver());
+            }
         }
     }
 
     /**
      * Upload, validate, optimize and create variants of an image.
      *
-     * Returns an array with paths to all created variants:
-     * ['original' => '...', 'large' => '...', 'medium' => '...', 'thumb' => '...']
-     *
-     * For backward compatibility, calling code can use the 'large' path as the main path.
+     * For backward compatibility, calling code uses the 'large' path as the main path.
      */
     public function upload(UploadedFile $file, string $directory): string
     {
@@ -60,31 +66,39 @@ class ImageUploadService
     {
         $disk = Storage::disk('public');
 
-        // Delete the main file
         if ($disk->exists($path)) {
             $disk->delete($path);
         }
 
-        // Try to delete variants based on naming convention
         $pathInfo = pathinfo($path);
-        $baseName = $pathInfo['filename'];
-        $dir = $pathInfo['dirname'];
+        $rawName = $pathInfo['filename'] ?? '';
+        $dir = $pathInfo['dirname'] ?? '';
 
-        foreach (array_keys(config('image.variants', [])) as $variant) {
-            // Check both webp and original extension variants
-            foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
-                $variantPath = $dir . '/' . $baseName . '_' . $variant . '.' . $ext;
-                if ($disk->exists($variantPath)) {
-                    $disk->delete($variantPath);
-                }
+        if ($rawName === '') {
+            return;
+        }
+
+        // Normalize base name if path already has a variant suffix (_thumb, _medium, _large, _original)
+        $variantNames = array_merge(array_keys(config('image.variants', [])), ['original']);
+        $suffixPattern = '/_(' . implode('|', array_map('preg_quote', $variantNames)) . ')$/';
+        $baseName = preg_replace($suffixPattern, '', $rawName) ?: $rawName;
+        $prefix = ($dir !== '' && $dir !== '.') ? $dir . '/' : '';
+
+        // Delete base file (without variant suffix)
+        foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
+            $basePath = $prefix . $baseName . '.' . $ext;
+            if ($disk->exists($basePath)) {
+                $disk->delete($basePath);
             }
         }
 
-        // Also try the _original suffix
-        foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
-            $originalPath = $dir . '/' . $baseName . '_original.' . $ext;
-            if ($disk->exists($originalPath)) {
-                $disk->delete($originalPath);
+        // Delete all variant files
+        foreach ($variantNames as $variant) {
+            foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
+                $variantPath = $prefix . $baseName . '_' . $variant . '.' . $ext;
+                if ($disk->exists($variantPath)) {
+                    $disk->delete($variantPath);
+                }
             }
         }
     }
@@ -104,14 +118,19 @@ class ImageUploadService
      */
     private function validate(UploadedFile $file): void
     {
+        if (! $file->isValid()) {
+            throw new \InvalidArgumentException(
+                'File gagal diterima server. Kemungkinan ukuran file melebihi batas server atau koneksi terputus.'
+            );
+        }
+
         $maxBytes = config('image.upload_max_mb', 15) * 1024 * 1024;
         $allowedMimes = config('image.allowed_mimes', ['image/jpeg', 'image/png', 'image/webp']);
 
-        // Check actual MIME type (not just client-provided extension)
         $actualMime = $file->getMimeType();
-        if (!in_array($actualMime, $allowedMimes)) {
+        if (! in_array($actualMime, $allowedMimes, true)) {
             throw new \InvalidArgumentException(
-                'Format gambar tidak didukung. Gunakan JPEG, PNG, atau WebP.'
+                'Format gambar tidak didukung. Gunakan JPG, PNG, WebP, GIF, atau AVIF.'
             );
         }
 
@@ -122,8 +141,7 @@ class ImageUploadService
             );
         }
 
-        // Verify it's actually a valid image
-        if (!$this->isValidImage($file)) {
+        if (! $this->isValidImage($file)) {
             throw new \InvalidArgumentException(
                 'File rusak atau bukan gambar yang valid.'
             );
@@ -138,14 +156,48 @@ class ImageUploadService
         try {
             $imageInfo = @getimagesize($file->getPathname());
 
-            return $imageInfo !== false && $imageInfo[0] > 0 && $imageInfo[1] > 0;
+            if ($imageInfo !== false && $imageInfo[0] > 0 && $imageInfo[1] > 0) {
+                return true;
+            }
+
+            // Fallback check via Imagick for formats getimagesize may not recognize (e.g. AVIF)
+            if (extension_loaded('imagick')) {
+                $im = new \Imagick();
+                $im->pingImage($file->getPathname());
+                $valid = $im->getImageWidth() > 0 && $im->getImageHeight() > 0;
+                $im->clear();
+
+                return $valid;
+            }
+
+            return false;
         } catch (\Throwable) {
             return false;
         }
     }
 
     /**
-     * Process image: fix orientation, resize, compress, create variants.
+     * Read image once with automatic driver fallback (GD <-> Imagick).
+     */
+    private function readImage(string $pathname): ImageInterface
+    {
+        try {
+            return $this->manager->read($pathname);
+        } catch (\Throwable $primaryError) {
+            if ($this->fallbackManager !== null) {
+                Log::warning('Primary image driver failed, retrying with fallback driver', [
+                    'error' => $primaryError->getMessage(),
+                ]);
+
+                return $this->fallbackManager->read($pathname);
+            }
+
+            throw $primaryError;
+        }
+    }
+
+    /**
+     * Process image: read once, fix EXIF orientation, progressively downscale, compress, and store variants.
      *
      * @return array<string, string> Map of variant name to storage path
      */
@@ -153,64 +205,53 @@ class ImageUploadService
     {
         $baseName = Str::random(40);
         $outputFormat = config('image.output_format', 'webp');
-        $extension = $outputFormat === 'webp' ? 'webp' : 'jpg';
         $disk = Storage::disk('public');
         $paths = [];
 
         try {
-            // Read (Intervention Image v3 auto-orients based on EXIF by default)
-            $image = $this->manager->read($file->getPathname());
+            // Read once (Intervention Image v3 auto-orients based on EXIF by default)
+            $image = $this->readImage($file->getPathname());
 
-            $originalWidth = $image->width();
-            $originalHeight = $image->height();
+            // 1. Save "original" (capped at max_width x max_height, high quality)
+            $maxWidth = (int) config('image.max_width', 2560);
+            $maxHeight = (int) config('image.max_height', 1920);
+            $fullQuality = (int) config('image.full_quality', 82);
 
-            // Create variants (from smallest to largest to reuse downscaled versions)
+            if ($image->width() > $maxWidth || $image->height() > $maxHeight) {
+                $image->scaleDown(width: $maxWidth, height: $maxHeight);
+            }
+
+            $fullEncoded = $this->encode($image, $outputFormat, $fullQuality);
+            $fullPath = $directory . '/' . $baseName . '.' . $fullEncoded['ext'];
+            $disk->put($fullPath, $fullEncoded['data']);
+            $paths['original'] = $fullPath;
+
+            // 2. Progressively downscale from largest variant to smallest (saves ~75% RAM & CPU)
             $variants = config('image.variants', [
                 'thumb' => ['width' => 480, 'height' => 360, 'quality' => 78],
                 'medium' => ['width' => 960, 'height' => 720, 'quality' => 82],
                 'large' => ['width' => 1920, 'height' => 1440, 'quality' => 82],
             ]);
 
+            uasort($variants, fn (array $a, array $b) => ($b['width'] * $b['height']) <=> ($a['width'] * $a['height']));
+
             foreach ($variants as $variantName => $config) {
-                $variantImage = $this->manager->read($file->getPathname());
+                $maxW = (int) $config['width'];
+                $maxH = (int) $config['height'];
+                $quality = (int) ($config['quality'] ?? 82);
 
-                $maxW = $config['width'];
-                $maxH = $config['height'];
-                $quality = $config['quality'] ?? 82;
-
-                // Only downscale, never upscale
-                if ($originalWidth > $maxW || $originalHeight > $maxH) {
-                    $variantImage->scaleDown(width: $maxW, height: $maxH);
+                if ($image->width() > $maxW || $image->height() > $maxH) {
+                    $image->scaleDown(width: $maxW, height: $maxH);
                 }
 
-                // Encode
-                $encoded = $this->encode($variantImage, $outputFormat, $quality);
-
-                // Store
-                $variantFilename = $baseName . '_' . $variantName . '.' . $extension;
-                $variantPath = $directory . '/' . $variantFilename;
-                $disk->put($variantPath, $encoded);
+                $encoded = $this->encode($image, $outputFormat, $quality);
+                $variantPath = $directory . '/' . $baseName . '_' . $variantName . '.' . $encoded['ext'];
+                $disk->put($variantPath, $encoded['data']);
                 $paths[$variantName] = $variantPath;
             }
 
-            // Also save a "full" version (resized to max dimensions but high quality)
-            $maxWidth = config('image.max_width', 2560);
-            $maxHeight = config('image.max_height', 1920);
-            $fullQuality = config('image.full_quality', 82);
-
-            if ($originalWidth > $maxWidth || $originalHeight > $maxHeight) {
-                $image->scaleDown(width: $maxWidth, height: $maxHeight);
-            }
-
-            $fullEncoded = $this->encode($image, $outputFormat, $fullQuality);
-            $fullFilename = $baseName . '.' . $extension;
-            $fullPath = $directory . '/' . $fullFilename;
-            $disk->put($fullPath, $fullEncoded);
-            $paths['original'] = $fullPath;
-
             return $paths;
         } catch (\Throwable $e) {
-            // Cleanup any files that were already created
             foreach ($paths as $path) {
                 if ($disk->exists($path)) {
                     $disk->delete($path);
@@ -219,29 +260,38 @@ class ImageUploadService
 
             Log::error('Image processing failed', [
                 'file' => $file->getClientOriginalName(),
+                'mime' => $file->getMimeType(),
+                'size' => $file->getSize(),
                 'error' => $e->getMessage(),
             ]);
 
             throw new \InvalidArgumentException(
-                'Foto gagal diproses. Silakan coba lagi dengan file lain.'
+                'Foto gagal diproses. Pastikan file tidak rusak lalu coba lagi.'
             );
         }
     }
 
     /**
-     * Encode image to the specified format.
+     * Encode image to the specified format, returning both encoded bytes and matching file extension.
+     *
+     * @return array{data: string, ext: string}
      */
-    private function encode($image, string $format, int $quality): string
+    private function encode(ImageInterface $image, string $format, int $quality): array
     {
-        try {
-            if ($format === 'webp') {
-                return $image->toWebp($quality)->toString();
+        if ($format === 'webp') {
+            try {
+                return [
+                    'data' => $image->toWebp($quality)->toString(),
+                    'ext' => 'webp',
+                ];
+            } catch (\Throwable) {
+                // Fallback to JPEG with accurate .jpg extension
             }
-
-            return $image->toJpeg($quality)->toString();
-        } catch (\Throwable) {
-            // Fallback to JPEG if WebP encoding fails
-            return $image->toJpeg($quality)->toString();
         }
+
+        return [
+            'data' => $image->toJpeg($quality)->toString(),
+            'ext' => 'jpg',
+        ];
     }
 }

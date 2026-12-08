@@ -90,6 +90,13 @@ class PublicPagesTest extends TestCase
     {
         $response = $this->get(route('rooms.index'));
         $response->assertStatus(200);
+        $response->assertSee('Urutkan:');
+        $response->assertSee('Rekomendasi');
+        $response->assertSee('Harga Tertinggi');
+        $response->assertSee('Harga Terendah');
+        $response->assertDontSee('Filter Pencarian');
+        $response->assertDontSee('Kapasitas Terbesar');
+        $response->assertDontSee('Rentang Harga');
     }
 
     public function test_room_detail_shows_active_room_type(): void

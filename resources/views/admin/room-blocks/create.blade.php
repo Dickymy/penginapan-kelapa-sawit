@@ -19,12 +19,17 @@
           @submit="loading = true">
         @csrf
 
+        @php
+            $prefillBlockRoomId = old('room_id', request('room_id', ''));
+            $prefillStart = old('start_date', request('start_date', date('Y-m-d')));
+            $prefillEnd = old('end_date', date('Y-m-d', strtotime($prefillStart . ' +1 day')));
+        @endphp
         <div>
             <label for="room_id" class="block text-sm font-medium text-gray-700">Kamar</label>
             <select name="room_id" id="room_id" required class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500">
                 <option value="">Pilih Kamar</option>
                 @foreach($rooms as $room)
-                    <option value="{{ $room->id }}" @selected(old('room_id') == $room->id)>
+                    <option value="{{ $room->id }}" @selected($prefillBlockRoomId == $room->id)>
                         {{ $room->name }} ({{ $room->roomType->name }})
                     </option>
                 @endforeach
@@ -33,18 +38,20 @@
         </div>
 
         <div x-data="{
-            start: '{{ old('start_date', date('Y-m-d')) }}',
-            end: '{{ old('end_date', date('Y-m-d', strtotime('+1 day'))) }}',
+            start: '{{ $prefillStart }}',
+            end: '{{ $prefillEnd }}',
             isIndefinite: {{ old('is_indefinite') ? 'true' : 'false' }}
-        }" x-init="$watch('start', val => { 
-            let d = new Date(val); 
-            d.setDate(d.getDate() + 1); 
-            end = d.toISOString().split('T')[0];
+        }" x-init="$watch('start', val => {
+            if (!val) return;
+            let d = new Date(val + 'T00:00:00');
+            d.setDate(d.getDate() + 1);
+            const nextStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            if (!end || end <= val) end = nextStr;
         })">
-            
+
             <div class="mb-5 flex items-start mt-2">
                 <div class="flex items-center h-5">
-                    <input type="checkbox" id="is_indefinite" name="is_indefinite" value="1" x-model="isIndefinite" 
+                    <input type="checkbox" id="is_indefinite" name="is_indefinite" value="1" x-model="isIndefinite"
                            class="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500">
                 </div>
                 <div class="ml-3 text-sm">
@@ -60,9 +67,9 @@
                            class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500">
                     <x-form-error field="start_date" />
                 </div>
-                <div x-show="!isIndefinite" x-transition>
+                <div x-show="!isIndefinite" x-cloak x-transition>
                     <label for="end_date" class="block text-sm font-medium text-gray-700">Tanggal Selesai</label>
-                    <input type="date" name="end_date" id="end_date" x-model="end" :required="!isIndefinite" :min="start"
+                    <input type="date" name="end_date" id="end_date" x-model="end" :disabled="isIndefinite" :required="!isIndefinite" :min="start"
                            class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-50 disabled:text-gray-500">
                     <x-form-error field="end_date" />
                 </div>

@@ -4,12 +4,17 @@
 @section('page-title', 'Booking Manual')
 
 @section('content')
+@php
+    $prefillRoomId = old('room_id', request('room_id', ''));
+    $prefillCheckIn = old('check_in', request('check_in', date('Y-m-d')));
+    $prefillCheckOut = old('check_out', date('Y-m-d', strtotime($prefillCheckIn . ' +1 day')));
+@endphp
 <div class="" x-data="{
     rooms: {{ Js::from($roomsJson) }},
-    selectedRoom: '{{ old('room_id', '') }}',
-    pricePerNight: {{ old('price_per_night', 0) }},
-    checkIn: '{{ old('check_in', date('Y-m-d')) }}',
-    checkOut: '{{ old('check_out', date('Y-m-d', strtotime('+1 day'))) }}',
+    selectedRoom: '{{ $prefillRoomId }}',
+    pricePerNight: {{ (int) old('price_per_night', 0) }},
+    checkIn: '{{ $prefillCheckIn }}',
+    checkOut: '{{ $prefillCheckOut }}',
     get nights() {
         if (!this.checkIn || !this.checkOut) return 0;
         const diff = new Date(this.checkOut) - new Date(this.checkIn);
@@ -21,18 +26,22 @@
     get selectedRoomData() {
         return this.rooms.find(r => r.id == this.selectedRoom);
     },
-    selectRoom() {
+    selectRoom(forcePrice = true) {
         const room = this.selectedRoomData;
-        if (room && this.pricePerNight === 0) {
+        if (room && (forcePrice || !this.pricePerNight)) {
             this.pricePerNight = room.base_price;
         }
     },
     adjustCheckOut() {
-        const next = new Date(this.checkIn);
+        if (!this.checkIn) return;
+        const next = new Date(this.checkIn + 'T00:00:00');
         next.setDate(next.getDate() + 1);
-        this.checkOut = next.toISOString().split('T')[0];
+        const minOut = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0') + '-' + String(next.getDate()).padStart(2, '0');
+        if (!this.checkOut || this.checkOut <= this.checkIn) {
+            this.checkOut = minOut;
+        }
     }
-}" x-init="$watch('checkIn', () => adjustCheckOut())">
+}" x-init="selectRoom(pricePerNight === 0); $watch('checkIn', () => adjustCheckOut())">
     {{-- Back --}}
     <a href="{{ route('admin.bookings.index') }}" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>

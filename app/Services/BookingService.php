@@ -124,13 +124,8 @@ class BookingService
                 $room->id, $checkIn, $checkOut
             );
 
-            // Verify capacity
+            // Load room type snapshot (jumlah tamu > kapasitas standar diperbolehkan dengan opsi Extra Bed)
             $roomType = $room->roomType;
-            if ($guestCount > $roomType->capacity) {
-                throw new RoomNotAvailableException(
-                    "Jumlah tamu ({$guestCount}) melebihi kapasitas kamar ({$roomType->capacity})."
-                );
-            }
 
             // Calculate price server-side with support for promo, points, and addons
             $promoCode = !empty($data['promo_code']) ? trim($data['promo_code']) : null;

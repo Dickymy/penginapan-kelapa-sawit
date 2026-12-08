@@ -11,6 +11,7 @@ use App\Models\Refund;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class RefundController extends Controller
@@ -18,41 +19,67 @@ class RefundController extends Controller
     public function create(Booking $booking): View
     {
         $payment = $booking->payments()->where('status', 'paid')->first();
-        if (!$payment) abort(422, 'Booking belum memiliki pembayaran.');
-        $existingRefunds = Refund::where('payment_id', $payment->id)->where('status', '!=', 'cancelled')->sum('amount');
-        $maxRefundable = $payment->gross_amount - $existingRefunds;
+        if (! $payment) {
+            abort(422, 'Booking belum memiliki pembayaran lunas.');
+        }
+
+        $existingRefunds = Refund::where('payment_id', $payment->id)
+            ->where('status', '!=', 'cancelled')
+            ->sum('amount');
+        $maxRefundable = max(0, (int) $payment->gross_amount - (int) $existingRefunds);
+
         return view('admin.refunds.create', compact('booking', 'payment', 'maxRefundable'));
     }
 
     public function store(Request $request, Booking $booking): RedirectResponse
     {
-        $payment = $booking->payments()->where('status', 'paid')->firstOrFail();
-
         $validated = $request->validate([
             'amount' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
         ]);
 
-        $existingRefunds = Refund::where('payment_id', $payment->id)->where('status', '!=', 'cancelled')->sum('amount');
-        $maxRefundable = $payment->gross_amount - $existingRefunds;
+        try {
+            DB::transaction(function () use ($booking, $validated) {
+                $payment = Payment::where('booking_id', $booking->id)
+                    ->where('status', 'paid')
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-        if ($validated['amount'] > $maxRefundable) {
-            return back()->with('error', 'Jumlah refund melebihi batas maksimal.');
+                $existingRefunds = Refund::where('payment_id', $payment->id)
+                    ->where('status', '!=', 'cancelled')
+                    ->lockForUpdate()
+                    ->sum('amount');
+                $maxRefundable = max(0, (int) $payment->gross_amount - (int) $existingRefunds);
+
+                if ((int) $validated['amount'] > $maxRefundable) {
+                    throw new \RuntimeException('Jumlah refund melebihi batas maksimal yang dapat dikembalikan.');
+                }
+
+                $refund = Refund::create([
+                    'booking_id' => $booking->id,
+                    'payment_id' => $payment->id,
+                    'requested_by_admin_id' => Auth::guard('admin')->id(),
+                    'amount' => (int) $validated['amount'],
+                    'reason' => $validated['reason'],
+                    'notes' => $validated['notes'] ?? null,
+                    'status' => RefundStatus::Requested->value,
+                    'requested_at' => now(),
+                ]);
+
+                AuditLog::record(
+                    'refund_requested',
+                    'admin',
+                    Auth::guard('admin')->id(),
+                    'booking',
+                    $booking->id,
+                    null,
+                    ['refund_id' => $refund->id, 'amount' => $refund->amount]
+                );
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
         }
-
-        $refund = Refund::create([
-            'booking_id' => $booking->id,
-            'payment_id' => $payment->id,
-            'requested_by_admin_id' => Auth::guard('admin')->id(),
-            'amount' => $validated['amount'],
-            'reason' => $validated['reason'],
-            'notes' => $validated['notes'],
-            'status' => RefundStatus::Requested->value,
-            'requested_at' => now(),
-        ]);
-
-        AuditLog::record('refund_requested', 'admin', Auth::guard('admin')->id(), 'booking', $booking->id, null, ['refund_id' => $refund->id, 'amount' => $refund->amount]);
 
         return redirect()->route('admin.bookings.show', $booking)->with('success', 'Refund berhasil dicatat.');
     }

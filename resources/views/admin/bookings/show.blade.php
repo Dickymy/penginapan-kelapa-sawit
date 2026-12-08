@@ -162,24 +162,24 @@
     </div>
     @endif
 
-    {{-- Actions (Desktop) --}}
-    <div class="hidden md:block bg-white rounded-xl border border-gray-200 p-4 md:p-5" x-data="{ showCancelForm: false }">
+    {{-- Actions (All Screens) --}}
+    <div class="bg-white rounded-xl border border-gray-200 p-4 md:p-5" x-data="{ showCancelForm: false }">
         <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Aksi</h2>
         <div class="flex flex-wrap gap-2">
             @if($booking->status === \App\Enums\BookingStatus::Confirmed)
                 <form method="POST" action="{{ route('admin.bookings.check-in', $booking) }}" x-data="{ loading: false }" @submit="loading = true">
                     @csrf @method('PATCH')
-                    <button type="submit" :disabled="loading" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition disabled:opacity-60">
+                    <button type="submit" :disabled="loading" class="inline-flex items-center min-h-[40px] px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition disabled:opacity-60">
                         <svg x-show="loading" x-cloak class="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
                         <span x-text="loading ? 'Memproses...' : 'Check-in'"></span>
                     </button>
                 </form>
-                <button type="button" @click="$dispatch('open-confirm', { id: 'no-show-confirm' })" class="px-4 py-2 bg-yellow-600 text-white rounded-lg text-sm font-medium hover:bg-yellow-700 transition">No-show</button>
+                <button type="button" @click="$dispatch('open-confirm', { id: 'no-show-confirm' })" class="min-h-[40px] px-4 py-2 bg-yellow-600 text-white rounded-lg text-sm font-medium hover:bg-yellow-700 transition">No-show</button>
             @endif
             @if($booking->status === \App\Enums\BookingStatus::CheckedIn)
                 <form method="POST" action="{{ route('admin.bookings.check-out', $booking) }}" x-data="{ loading: false }" @submit="loading = true">
                     @csrf @method('PATCH')
-                    <button type="submit" :disabled="loading" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition disabled:opacity-60">
+                    <button type="submit" :disabled="loading" class="inline-flex items-center min-h-[40px] px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition disabled:opacity-60">
                         <svg x-show="loading" x-cloak class="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
                         <span x-text="loading ? 'Memproses...' : 'Check-out'"></span>
                     </button>
@@ -188,14 +188,19 @@
             @if($booking->status === \App\Enums\BookingStatus::CheckedOut)
                 <form method="POST" action="{{ route('admin.bookings.complete', $booking) }}" x-data="{ loading: false }" @submit="loading = true">
                     @csrf @method('PATCH')
-                    <button type="submit" :disabled="loading" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition disabled:opacity-60">
+                    <button type="submit" :disabled="loading" class="inline-flex items-center min-h-[40px] px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition disabled:opacity-60">
                         <svg x-show="loading" x-cloak class="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
                         <span x-text="loading ? 'Memproses...' : 'Selesaikan'"></span>
                     </button>
                 </form>
             @endif
             @if($booking->status->canTransitionTo(\App\Enums\BookingStatus::Cancelled))
-                <button type="button" @click="showCancelForm = !showCancelForm" class="px-4 py-2 border border-red-300 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition">Batalkan</button>
+                <button type="button" @click="showCancelForm = !showCancelForm" class="min-h-[40px] px-4 py-2 border border-red-300 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition">Batalkan</button>
+            @endif
+            @if($booking->payment_status === \App\Enums\PaymentStatus::Paid)
+                <a href="{{ route('admin.refunds.create', $booking) }}" class="inline-flex items-center min-h-[40px] px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                    Buat Refund
+                </a>
             @endif
         </div>
         {{-- Cancel Form --}}
@@ -204,6 +209,7 @@
                 @csrf @method('PATCH')
                 <p class="text-sm font-medium text-red-800">Batalkan reservasi ini?</p>
                 <input type="text" name="reason" placeholder="Alasan pembatalan (wajib)" required class="w-full rounded-lg border-red-300 text-sm focus:border-red-500 focus:ring-red-500">
+                <x-form-error field="reason" />
                 <div class="flex gap-2">
                     <button type="button" @click="showCancelForm = false" class="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Kembali</button>
                     <button type="submit" :disabled="loading" class="inline-flex items-center px-3 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-60">
@@ -216,7 +222,7 @@
 
     {{-- Status History --}}
     @if($booking->statusHistories->count())
-    <div class="bg-white rounded-xl border border-gray-200 p-4 md:p-5">
+    <div class="bg-white rounded-xl border border-gray-200 p-4 md:p-5 mb-16 md:mb-0">
         <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Riwayat</h2>
         <div class="space-y-3">
             @foreach($booking->statusHistories->sortByDesc('created_at') as $history)

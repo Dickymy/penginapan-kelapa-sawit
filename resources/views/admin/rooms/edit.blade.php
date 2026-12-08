@@ -43,11 +43,14 @@
             <x-form-error field="floor" />
         </div>
         <div>
+            @php
+                $currentRoomStatus = old('status', $room->status instanceof \BackedEnum ? $room->status->value : $room->status);
+            @endphp
             <label for="status" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
             <select name="status" id="status" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
-                <option value="active" {{ old('status', $room->status) === 'active' ? 'selected' : '' }}>Active</option>
-                <option value="inactive" {{ old('status', $room->status) === 'inactive' ? 'selected' : '' }}>Inactive</option>
-                <option value="maintenance" {{ old('status', $room->status) === 'maintenance' ? 'selected' : '' }}>Maintenance</option>
+                <option value="active" {{ $currentRoomStatus === 'active' ? 'selected' : '' }}>Active</option>
+                <option value="inactive" {{ $currentRoomStatus === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                <option value="maintenance" {{ $currentRoomStatus === 'maintenance' ? 'selected' : '' }}>Maintenance</option>
             </select>
             <x-form-error field="status" />
         </div>
@@ -62,6 +65,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label class="inline-flex items-center">
+                <input type="hidden" name="is_active" value="0">
                 <input type="checkbox" name="is_active" value="1" {{ old('is_active', $room->is_active) ? 'checked' : '' }} class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
                 <span class="ml-2 text-sm text-gray-700">Aktif</span>
             </label>

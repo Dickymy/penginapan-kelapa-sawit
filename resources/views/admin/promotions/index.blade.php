@@ -165,6 +165,8 @@
                 <div class="flex flex-col items-end gap-1 shrink-0">
                     @if($promo->is_active && now()->between($promo->starts_at, $promo->ends_at))
                         <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-green-100 text-green-700">Aktif</span>
+                    @elseif($promo->is_active && now()->lt($promo->starts_at))
+                        <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-blue-100 text-blue-700">Dijadwalkan</span>
                     @elseif(now()->gt($promo->ends_at))
                         <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-red-100 text-red-700">Berakhir</span>
                     @else

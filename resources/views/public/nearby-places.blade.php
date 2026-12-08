@@ -94,7 +94,7 @@
                                 <div class="relative overflow-hidden aspect-[4/3] bg-gradient-to-br from-primary-50 to-gray-100 flex items-center justify-center p-4">
                                     @if($place->image)
                                         <x-lazy-image
-                                            :src="Storage::url($place->image)"
+                                            :src="$place->image_url"
                                             :alt="$place->name"
                                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                                             container-class="absolute inset-0 w-full h-full"

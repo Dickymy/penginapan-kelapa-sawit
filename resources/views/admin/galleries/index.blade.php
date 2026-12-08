@@ -184,11 +184,11 @@
                 <div class="bg-white border border-gray-200 hover:border-primary-300 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col group relative"
                      data-id="{{ $gallery->id }}"
                      data-index="{{ $index }}"
-                     x-show="matchesFilter({{ $gallery->id }}, {{ $gallery->is_active ? 'true' : 'false' }}, '{{ addslashes($gallery->title ?? '') }}', '{{ addslashes($gallery->alt_text ?? '') }}')">
+                     x-show="matchesFilter({{ $gallery->id }}, {{ $gallery->is_active ? 'true' : 'false' }}, @js($gallery->title ?? ''), @js($gallery->alt_text ?? ''))">
 
                     {{-- Image Thumbnail Container --}}
                     <div class="aspect-[4/3] bg-gray-100 overflow-hidden relative cursor-pointer"
-                         @click="previewImage('{{ $gallery->large_url }}', '{{ addslashes($gallery->title ?? 'Foto ' . ($index + 1)) }}')">
+                         @click="previewImage(@js($gallery->large_url), @js($gallery->title ?? 'Foto ' . ($index + 1)))">
                         <img src="{{ $gallery->thumb_url }}"
                              alt="{{ $gallery->alt_text ?? $gallery->title ?? 'Foto Galeri' }}"
                              loading="lazy"
@@ -232,7 +232,7 @@
                             @if($gallery->title)
                                 <h3 class="text-sm font-bold text-gray-900 line-clamp-1" title="{{ $gallery->title }}">{{ $gallery->title }}</h3>
                             @else
-                                <button type="button" @click="openEditModal({{ $gallery->id }}, '{{ addslashes($gallery->title ?? '') }}', '{{ addslashes($gallery->alt_text ?? '') }}', '{{ $gallery->thumb_url }}')"
+                                <button type="button" @click="openEditModal({{ $gallery->id }}, @js($gallery->title ?? ''), @js($gallery->alt_text ?? ''), @js($gallery->thumb_url))"
                                         class="text-xs text-primary-600 hover:text-primary-800 font-semibold inline-flex items-center gap-1">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                     + Beri Judul Foto
@@ -249,14 +249,14 @@
                             {{-- Primary Quick Action Buttons --}}
                             <div class="grid grid-cols-2 gap-1.5">
                                 <button type="button"
-                                        @click="openEditModal({{ $gallery->id }}, '{{ addslashes($gallery->title ?? '') }}', '{{ addslashes($gallery->alt_text ?? '') }}', '{{ $gallery->thumb_url }}')"
+                                        @click="openEditModal({{ $gallery->id }}, @js($gallery->title ?? ''), @js($gallery->alt_text ?? ''), @js($gallery->thumb_url))"
                                         class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-gray-50 hover:bg-primary-50 text-gray-700 hover:text-primary-700 border border-gray-200 hover:border-primary-200 rounded-lg text-xs font-semibold transition">
                                     <svg class="w-3.5 h-3.5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     Edit Teks
                                 </button>
 
                                 <button type="button"
-                                        @click="openReplaceModal({{ $gallery->id }}, '{{ addslashes($gallery->title ?? '') }}', '{{ $gallery->thumb_url }}')"
+                                        @click="openReplaceModal({{ $gallery->id }}, @js($gallery->title ?? ''), @js($gallery->thumb_url))"
                                         class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-blue-700 border border-gray-200 hover:border-blue-200 rounded-lg text-xs font-semibold transition">
                                     <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                                     Ganti Foto
@@ -424,10 +424,11 @@
                     <button @click="closeReplaceModal()" class="text-gray-400 hover:text-gray-600 text-lg">✕</button>
                 </div>
 
-                <form :action="replaceActionUrl" method="POST" enctype="multipart/form-data" class="p-6 space-y-4"
-                      x-data="{ uploading: false }"
-                      @submit="uploading = true">
+                <form :action="replaceActionUrl" method="POST" class="p-6 space-y-4"
+                      x-data="{ submitting: false }"
+                      @submit="if (!replaceUploadedJson) { $event.preventDefault(); return; } submitting = true">
                     @csrf @method('PATCH')
+                    <input type="hidden" name="image" :value="replaceUploadedJson">
 
                     {{-- Compare: Old Photo vs New Preview --}}
                     <div class="grid grid-cols-2 gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
@@ -437,24 +438,50 @@
                         </div>
                         <div>
                             <p class="text-[11px] font-semibold text-gray-500 mb-1">Foto Baru (Preview)</p>
-                            <div class="w-full h-24 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-white">
+                            <div class="w-full h-24 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-white relative">
                                 <template x-if="newPhotoPreview">
                                     <img :src="newPhotoPreview" alt="Foto Baru" class="w-full h-full object-cover">
                                 </template>
                                 <template x-if="!newPhotoPreview">
                                     <span class="text-[11px] text-gray-400 text-center px-2">Pilih file baru di bawah</span>
                                 </template>
+                                <div x-show="replaceStatus === 'compressing' || replaceStatus === 'uploading'" x-cloak
+                                     class="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                    <svg class="animate-spin w-5 h-5 text-white" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {{-- File Input --}}
+                    {{-- File Input (auto-compress & AJAX upload) --}}
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1.5">Pilih Foto Pengganti <span class="text-red-500">*</span></label>
-                        <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" required
+                        <input type="file" x-ref="replaceFileInput" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,image/*"
                                @change="handleFileChange($event)"
                                class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 file:cursor-pointer border border-gray-200 rounded-xl p-1.5">
-                        <p class="text-[11px] text-gray-400 mt-1">Format: JPG, PNG, WEBP. Maks 15MB. Otomatis dikompres & dioptimalkan.</p>
+                        <p class="text-[11px] text-gray-400 mt-1">Format: JPG, PNG, WEBP, AVIF (hingga 30 MB). Otomatis dikompres ke WebP &lt; 800 KB.</p>
+
+                        <div x-show="replaceStatus === 'compressing' || replaceStatus === 'uploading'" x-cloak
+                             class="mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+                            <svg class="animate-spin w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span x-text="replaceStatus === 'compressing' ? 'Mengompres otomatis ke WebP...' : 'Mengunggah foto terkompresi...'"></span>
+                        </div>
+
+                        <div x-show="replaceStatus === 'success'" x-cloak
+                             class="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium"
+                             x-text="replaceStatusText"></div>
+
+                        <div x-show="replaceStatus === 'error'" x-cloak
+                             class="mt-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-2">
+                            <span class="break-words" x-text="replaceError"></span>
+                            <button type="button" @click="retryReplaceUpload()" class="px-2.5 py-1 rounded-md bg-red-600 text-white font-semibold shrink-0">Coba Lagi</button>
+                        </div>
                     </div>
 
                     {{-- Title (Optional update) --}}
@@ -467,12 +494,12 @@
                     {{-- Buttons --}}
                     <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
                         <button type="button" @click="closeReplaceModal()"
-                                class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 transition">
+                                class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 transition">
                             Batal
                         </button>
-                        <button type="submit" :disabled="uploading || !hasNewFile"
-                                class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 shadow-xs transition flex items-center gap-1.5">
-                            <span x-text="uploading ? 'Mengganti Foto...' : 'Ganti Foto Sekarang'"></span>
+                        <button type="submit" :disabled="submitting || replaceStatus !== 'success' || !replaceUploadedJson"
+                                class="min-h-[44px] px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 shadow-xs transition flex items-center gap-1.5">
+                            <span x-text="submitting ? 'Menyimpan...' : 'Ganti Foto Sekarang'"></span>
                         </button>
                     </div>
                 </form>
@@ -523,6 +550,11 @@ function galleryManager() {
         replaceActionUrl: '',
         newPhotoPreview: null,
         hasNewFile: false,
+        replaceSelectedFile: null,
+        replaceUploadedJson: '',
+        replaceStatus: 'idle', // idle, compressing, uploading, success, error
+        replaceStatusText: '',
+        replaceError: '',
 
         previewImage(src, title) {
             this.previewSrc = src;
@@ -548,29 +580,120 @@ function galleryManager() {
             this.replaceTitle = title || '';
             this.replaceOldThumb = thumb;
             this.replaceActionUrl = `/admin/galleries/${id}/replace`;
-            this.newPhotoPreview = null;
-            this.hasNewFile = false;
+            this.resetReplaceState();
             this.replaceModalOpen = true;
         },
 
         closeReplaceModal() {
             this.replaceModalOpen = false;
-            this.newPhotoPreview = null;
-            this.hasNewFile = false;
+            this.resetReplaceState();
         },
 
-        handleFileChange(event) {
+        resetReplaceState() {
+            if (this.newPhotoPreview && this.newPhotoPreview.startsWith('blob:')) {
+                URL.revokeObjectURL(this.newPhotoPreview);
+            }
+            this.newPhotoPreview = null;
+            this.hasNewFile = false;
+            this.replaceSelectedFile = null;
+            this.replaceUploadedJson = '';
+            this.replaceStatus = 'idle';
+            this.replaceStatusText = '';
+            this.replaceError = '';
+            if (this.$refs.replaceFileInput) {
+                this.$refs.replaceFileInput.value = '';
+            }
+        },
+
+        async handleFileChange(event) {
             const file = event.target.files[0];
-            if (file) {
-                this.hasNewFile = true;
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    this.newPhotoPreview = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            } else {
-                this.hasNewFile = false;
-                this.newPhotoPreview = null;
+            if (!file) {
+                this.resetReplaceState();
+                return;
+            }
+            if (window.pksIsAcceptedImageFile && !window.pksIsAcceptedImageFile(file)) {
+                this.replaceStatus = 'error';
+                this.replaceError = 'Format file tidak didukung. Pilih gambar JPG, PNG, WEBP, atau AVIF.';
+                return;
+            }
+            if (file.size > 30 * 1024 * 1024) {
+                this.replaceStatus = 'error';
+                this.replaceError = 'Ukuran foto maksimal 30 MB.';
+                return;
+            }
+
+            if (this.newPhotoPreview && this.newPhotoPreview.startsWith('blob:')) {
+                URL.revokeObjectURL(this.newPhotoPreview);
+            }
+            this.newPhotoPreview = URL.createObjectURL(file);
+            this.hasNewFile = true;
+            this.replaceSelectedFile = file;
+            await this.uploadReplacementFile(file, 800 * 1024);
+        },
+
+        async retryReplaceUpload() {
+            if (this.replaceSelectedFile) {
+                await this.uploadReplacementFile(this.replaceSelectedFile, 500 * 1024);
+            }
+        },
+
+        async uploadReplacementFile(file, targetMaxBytes) {
+            this.replaceUploadedJson = '';
+            this.replaceError = '';
+            this.replaceStatus = 'compressing';
+
+            let fileToSend = file;
+            try {
+                if (typeof window.pksCompressImage === 'function') {
+                    const compressed = await window.pksCompressImage(file, {
+                        maxWidth: 1920,
+                        quality: 0.84,
+                        targetMaxBytes,
+                    });
+                    fileToSend = compressed.file;
+                }
+            } catch (err) {
+                if (file.size > targetMaxBytes) {
+                    this.replaceStatus = 'error';
+                    this.replaceError = 'Foto gagal dikompres di browser. Coba ubah ke JPG/PNG lalu ulangi.';
+                    return;
+                }
+            }
+
+            this.replaceStatus = 'uploading';
+            const formData = new FormData();
+            formData.append('file', fileToSend);
+            formData.append('directory', 'galleries');
+            formData.append('variants', '1');
+            formData.append('client_original_size', String(file.size));
+
+            try {
+                const res = await fetch('{{ route("admin.upload.image") }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': window.pksGetCsrfToken('{{ csrf_token() }}'),
+                        'Accept': 'application/json',
+                    },
+                    body: formData,
+                });
+
+                if (res.status === 413 && targetMaxBytes > 400 * 1024) {
+                    return await this.uploadReplacementFile(file, 400 * 1024);
+                }
+
+                const data = await res.json().catch(() => null);
+                if (res.ok && data && data.success) {
+                    this.replaceUploadedJson = JSON.stringify(data.paths || { original: data.path, large: data.path });
+                    this.replaceStatus = 'success';
+                    const saved = data.savings_percent > 0 ? ` (hemat ${data.savings_percent}%)` : '';
+                    this.replaceStatusText = `Foto siap diganti • ${data.size_formatted || ''}${saved}`;
+                } else {
+                    this.replaceStatus = 'error';
+                    this.replaceError = (data && (data.message || data.errors?.file?.[0])) || `Gagal mengunggah (Error ${res.status}).`;
+                }
+            } catch (_) {
+                this.replaceStatus = 'error';
+                this.replaceError = 'Koneksi terputus saat mengunggah foto. Silakan coba lagi.';
             }
         },
 

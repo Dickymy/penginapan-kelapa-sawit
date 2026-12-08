@@ -8,12 +8,18 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleController extends Controller
 {
     public function redirect(): RedirectResponse
     {
+        if (blank(config('services.google.client_id')) || blank(config('services.google.client_secret'))) {
+            return redirect()->route('login')
+                ->with('error', 'Login dengan Google belum tersedia saat ini. Silakan masuk menggunakan email dan kata sandi.');
+        }
+
         return Socialite::driver('google')->redirect();
     }
 
@@ -22,7 +28,12 @@ class GoogleController extends Controller
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (\Exception $e) {
-            return redirect()->route('login')->with('error', 'Gagal login dengan Google.');
+            Log::warning('Google OAuth callback gagal', [
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('login')->with('error', 'Gagal login dengan Google. Silakan coba lagi.');
         }
 
         // Check existing social account

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Expense;
@@ -14,23 +15,25 @@ class ReportController extends Controller
 {
     public function revenue(Request $request): View
     {
-        $startDate = $request->input('start_date', now()->startOfMonth()->toDateString());
-        $endDate = $request->input('end_date', now()->toDateString());
+        [$startCarbon, $endCarbon] = $this->parseDateRange($request);
+        $startDate = $startCarbon->toDateString();
+        $endDate = $endCarbon->toDateString();
 
         $baseQuery = Booking::where('payment_status', 'paid')
-            ->whereBetween('created_at', [$startDate, Carbon::parse($endDate)->endOfDay()]);
+            ->where('status', '!=', BookingStatus::Cancelled->value)
+            ->whereBetween('created_at', [$startCarbon, $endCarbon]);
 
         $totalRevenue = (int) $baseQuery->sum('total_amount');
-        
+
         $bySource = (clone $baseQuery)
             ->selectRaw('source, count(*) as count, sum(total_amount) as total')
             ->groupBy('source')
             ->get()
-            ->mapWithKeys(fn($item) => [
+            ->mapWithKeys(fn ($item) => [
                 $item->source->value => [
-                    'count' => $item->count,
-                    'total' => $item->total,
-                ]
+                    'count' => (int) $item->count,
+                    'total' => (int) $item->total,
+                ],
             ]);
 
         return view('admin.reports.revenue', compact('totalRevenue', 'bySource', 'startDate', 'endDate'));
@@ -38,38 +41,44 @@ class ReportController extends Controller
 
     public function occupancy(Request $request): View
     {
-        $startDate = Carbon::parse($request->input('start_date', now()->startOfMonth()->toDateString()));
-        $endDate = Carbon::parse($request->input('end_date', now()->toDateString()));
-        $days = $startDate->diffInDays($endDate) + 1;
+        [$startDate, $endDate] = $this->parseDateRange($request);
+        $startDay = $startDate->copy()->startOfDay();
+        $endDay = $endDate->copy()->startOfDay();
+        $days = (int) $startDay->diffInDays($endDay) + 1;
 
         $totalRooms = Room::where('is_active', true)->count();
         $availableRoomNights = $totalRooms * $days;
 
         $occupiedRoomNights = Booking::whereIn('status', ['confirmed', 'checked_in', 'checked_out', 'completed'])
-            ->where('check_in', '<', $endDate->copy()->addDay())
-            ->where('check_out', '>', $startDate)
+            ->where('check_in', '<', $endDay->copy()->addDay())
+            ->where('check_out', '>', $startDay)
             ->get()
-            ->sum(function ($booking) use ($startDate, $endDate) {
-                $bStart = max($booking->check_in, $startDate);
-                $bEnd = min($booking->check_out, $endDate->copy()->addDay());
-                return $bStart->diffInDays($bEnd);
+            ->sum(function ($booking) use ($startDay, $endDay) {
+                $bStart = max($booking->check_in, $startDay);
+                $bEnd = min($booking->check_out, $endDay->copy()->addDay());
+
+                return max(0, (int) $bStart->diffInDays($bEnd));
             });
 
         $occupancyRate = $availableRoomNights > 0 ? round($occupiedRoomNights / $availableRoomNights * 100, 1) : 0;
+        $startDate = $startDay;
+        $endDate = $endDay;
 
         return view('admin.reports.occupancy', compact('occupancyRate', 'occupiedRoomNights', 'availableRoomNights', 'startDate', 'endDate'));
     }
 
     public function profit(Request $request): View
     {
-        $startDate = $request->input('start_date', now()->startOfMonth()->toDateString());
-        $endDate = $request->input('end_date', now()->toDateString());
+        [$startCarbon, $endCarbon] = $this->parseDateRange($request);
+        $startDate = $startCarbon->toDateString();
+        $endDate = $endCarbon->toDateString();
 
-        $revenue = Booking::where('payment_status', 'paid')
-            ->whereBetween('created_at', [$startDate, Carbon::parse($endDate)->endOfDay()])
+        $revenue = (int) Booking::where('payment_status', 'paid')
+            ->where('status', '!=', BookingStatus::Cancelled->value)
+            ->whereBetween('created_at', [$startCarbon, $endCarbon])
             ->sum('total_amount');
 
-        $expenses = Expense::whereBetween('expense_date', [$startDate, $endDate])->sum('amount');
+        $expenses = (int) Expense::whereBetween('expense_date', [$startDate, $endDate])->sum('amount');
         $profit = $revenue - $expenses;
 
         return view('admin.reports.profit', compact('revenue', 'expenses', 'profit', 'startDate', 'endDate'));
@@ -77,20 +86,22 @@ class ReportController extends Controller
 
     public function sources(Request $request): View
     {
-        $startDate = $request->input('start_date', now()->startOfMonth()->toDateString());
-        $endDate = $request->input('end_date', now()->toDateString());
+        [$startCarbon, $endCarbon] = $this->parseDateRange($request);
+        $startDate = $startCarbon->toDateString();
+        $endDate = $endCarbon->toDateString();
 
         $data = Booking::where('payment_status', 'paid')
-            ->whereBetween('created_at', [$startDate, Carbon::parse($endDate)->endOfDay()])
+            ->where('status', '!=', BookingStatus::Cancelled->value)
+            ->whereBetween('created_at', [$startCarbon, $endCarbon])
             ->selectRaw('source, count(*) as count, sum(total_amount) as revenue')
             ->groupBy('source')
             ->get()
-            ->mapWithKeys(fn($item) => [
+            ->mapWithKeys(fn ($item) => [
                 $item->source->value => [
-                    'count' => $item->count,
-                    'revenue' => $item->revenue,
+                    'count' => (int) $item->count,
+                    'revenue' => (int) $item->revenue,
                     'average' => $item->count > 0 ? (int) ($item->revenue / $item->count) : 0,
-                ]
+                ],
             ]);
 
         return view('admin.reports.sources', compact('data', 'startDate', 'endDate'));
@@ -98,27 +109,29 @@ class ReportController extends Controller
 
     public function exportRevenue(Request $request)
     {
-        $startDate = $request->input('start_date', now()->startOfMonth()->toDateString());
-        $endDate = $request->input('end_date', now()->toDateString());
+        [$startCarbon, $endCarbon] = $this->parseDateRange($request);
+        $startDate = $startCarbon->toDateString();
+        $endDate = $endCarbon->toDateString();
 
         $bookings = Booking::where('payment_status', 'paid')
-            ->whereBetween('created_at', [$startDate, Carbon::parse($endDate)->endOfDay()])
+            ->where('status', '!=', BookingStatus::Cancelled->value)
+            ->whereBetween('created_at', [$startCarbon, $endCarbon])
             ->orderBy('created_at')
             ->get();
 
         $filename = "Laporan_Pendapatan_{$startDate}_sampai_{$endDate}.csv";
 
         $headers = [
-            "Content-type"        => "text/csv; charset=UTF-8",
-            "Content-Disposition" => "attachment; filename=$filename",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
+            'Content-type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=$filename",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
         ];
 
-        $callback = function() use($bookings) {
+        $callback = function () use ($bookings) {
             $file = fopen('php://output', 'w');
-            fputs($file, "\xEF\xBB\xBF"); // BOM for UTF-8
+            fputs($file, "\xEF\xBB\xBF");
             fputcsv($file, ['Tanggal Booking', 'Kode Booking', 'Sumber', 'Status', 'Total Pendapatan']);
 
             foreach ($bookings as $booking) {
@@ -139,8 +152,9 @@ class ReportController extends Controller
 
     public function exportOccupancy(Request $request)
     {
-        $startDate = Carbon::parse($request->input('start_date', now()->startOfMonth()->toDateString()));
-        $endDate = Carbon::parse($request->input('end_date', now()->toDateString()));
+        [$startCarbon, $endCarbon] = $this->parseDateRange($request);
+        $startDate = $startCarbon->copy()->startOfDay();
+        $endDate = $endCarbon->copy()->startOfDay();
 
         $bookings = Booking::whereIn('status', ['confirmed', 'checked_in', 'checked_out', 'completed'])
             ->where('check_in', '<', $endDate->copy()->addDay())
@@ -151,14 +165,14 @@ class ReportController extends Controller
         $filename = "Laporan_Okupansi_{$startDate->toDateString()}_sampai_{$endDate->toDateString()}.csv";
 
         $headers = [
-            "Content-type"        => "text/csv; charset=UTF-8",
-            "Content-Disposition" => "attachment; filename=$filename",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
+            'Content-type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=$filename",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
         ];
 
-        $callback = function() use($bookings, $startDate, $endDate) {
+        $callback = function () use ($bookings, $startDate, $endDate) {
             $file = fopen('php://output', 'w');
             fputs($file, "\xEF\xBB\xBF");
             fputcsv($file, ['Kode Booking', 'Tamu', 'Kamar', 'Check-In', 'Check-Out', 'Malam Aktif']);
@@ -166,7 +180,7 @@ class ReportController extends Controller
             foreach ($bookings as $booking) {
                 $bStart = max($booking->check_in, $startDate);
                 $bEnd = min($booking->check_out, $endDate->copy()->addDay());
-                $activeNights = $bStart->diffInDays($bEnd);
+                $activeNights = max(0, (int) $bStart->diffInDays($bEnd));
 
                 fputcsv($file, [
                     $booking->booking_code,
@@ -182,5 +196,29 @@ class ReportController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function parseDateRange(Request $request): array
+    {
+        try {
+            $start = Carbon::parse($request->input('start_date', now()->startOfMonth()->toDateString()))->startOfDay();
+        } catch (\Throwable) {
+            $start = now()->startOfMonth()->startOfDay();
+        }
+
+        try {
+            $end = Carbon::parse($request->input('end_date', now()->toDateString()))->endOfDay();
+        } catch (\Throwable) {
+            $end = now()->endOfDay();
+        }
+
+        if ($start->gt($end)) {
+            return [$end->copy()->startOfDay(), $start->copy()->endOfDay()];
+        }
+
+        return [$start, $end];
     }
 }

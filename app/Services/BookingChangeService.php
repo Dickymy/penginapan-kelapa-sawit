@@ -197,32 +197,54 @@ class BookingChangeService
      */
     public function approveRequest(BookingChangeRequest $request, int $adminId, ?string $notes = null): void
     {
-        DB::transaction(function () use ($request, $adminId, $notes) {
-            $booking = Booking::where('id', $request->booking_id)->lockForUpdate()->first();
-            
+        $pendingPaymentToTokenize = null;
+        $updatedBooking = null;
+
+        DB::transaction(function () use ($request, $adminId, $notes, &$pendingPaymentToTokenize, &$updatedBooking) {
+            $booking = Booking::where('id', $request->booking_id)->lockForUpdate()->firstOrFail();
+
             if ($request->status !== 'pending') {
                 throw new \RuntimeException('Pengajuan sudah diproses sebelumnya.');
             }
 
             if ($request->type === 'cancellation') {
+                if (! $booking->status->canTransitionTo(BookingStatus::Cancelled)) {
+                    throw new \RuntimeException('Booking tidak dapat dibatalkan dari status saat ini.');
+                }
+
+                $fromStatus = $booking->status->value;
+                $cancelReason = $request->requested_data['reason'] ?? ($notes ?: 'Pengajuan pembatalan member disetujui admin');
+
                 $booking->update([
                     'status' => BookingStatus::Cancelled->value,
+                    'cancelled_at' => now(),
+                    'cancellation_reason' => $cancelReason,
+                    'cancelled_by_admin_id' => $adminId,
                 ]);
 
-                // Lepaskan kamar dari BookingNightPrice
-                $booking->nightPrices()->delete();
+                \App\Models\BookingStatusHistory::create([
+                    'booking_id' => $booking->id,
+                    'from_status' => $fromStatus,
+                    'to_status' => BookingStatus::Cancelled->value,
+                    'reason' => $cancelReason,
+                    'actor_type' => 'admin',
+                    'actor_id' => $adminId,
+                    'created_at' => now(),
+                ]);
 
-                // Kembalikan poin loyalitas jika ada
+                // Release promo quota & reverse redeemed loyalty points inside the same transaction (do NOT hard-delete nightPrices snapshots)
+                app(PromotionService::class)->releaseForBooking($booking);
                 if ($booking->points_discount > 0) {
                     $this->loyaltyPointService->reverseRedemptionForBooking($booking);
                 }
-                
+
                 $request->update([
                     'status' => 'approved',
                     'admin_notes' => $notes,
                     'processed_by_admin_id' => $adminId,
                     'processed_at' => now(),
                 ]);
+
                 return;
             }
 
@@ -234,10 +256,10 @@ class BookingChangeService
             // Re-validate availability
             $this->availabilityService->assertRoomAvailableForBooking($newRoomId, $newCheckIn, $newCheckOut, $booking->id);
 
-            // Update Booking
-            $room = \App\Models\Room::with('roomType')->find($newRoomId);
+            $room = \App\Models\Room::with('roomType')->findOrFail($newRoomId);
             $quote = $this->pricingService->calculateQuote($room->roomType, $newCheckIn, $newCheckOut);
-            
+            $fromStatus = $booking->status->value;
+
             $booking->update([
                 'check_in' => $newCheckIn,
                 'check_out' => $newCheckOut,
@@ -246,13 +268,13 @@ class BookingChangeService
                 'room_type_name_snapshot' => $room->roomType->name,
                 'room_name_snapshot' => $room->name,
                 'guest_count' => $requestedData['guest_count'] ?? $booking->guest_count,
-                'total_amount' => $booking->total_amount + $request->price_difference,
-                'eligible_loyalty_amount' => $booking->total_amount + $request->price_difference,
+                'total_amount' => max(0, $booking->total_amount + $request->price_difference),
+                'eligible_loyalty_amount' => max(0, $booking->total_amount + $request->price_difference),
                 'subtotal' => $quote['subtotal'],
                 'price_per_night_snapshot' => $quote['price_per_night'],
             ]);
 
-            // Rebuild night prices
+            // Rebuild night prices for the new dates
             $booking->nightPrices()->delete();
             $nightPricesData = [];
             foreach ($quote['night_prices'] as $np) {
@@ -269,11 +291,10 @@ class BookingChangeService
 
             // Create new payment attempt if there is a positive price difference
             if ($request->price_difference > 0) {
-                // Determine attempt number specifically for this change request
                 $attemptNo = ($booking->payments()->max('attempt_no') ?? 0) + 1;
                 $providerOrderId = "{$booking->booking_code}-CHG-{$request->id}-{$attemptNo}";
 
-                $payment = Payment::create([
+                $pendingPaymentToTokenize = Payment::create([
                     'booking_id' => $booking->id,
                     'provider' => 'midtrans',
                     'provider_order_id' => $providerOrderId,
@@ -282,13 +303,20 @@ class BookingChangeService
                     'status' => PaymentStatus::Unpaid->value,
                 ]);
 
-                // Generate snap token and update booking status to pending payment
-                $this->paymentService->generateSnapTokenForPayment($payment, $booking, 'Selisih Perubahan Booking');
-
                 $booking->update([
                     'status' => BookingStatus::PendingPayment->value,
                     'payment_status' => PaymentStatus::Pending->value,
                     'payment_expires_at' => now()->addHours(24),
+                ]);
+
+                \App\Models\BookingStatusHistory::create([
+                    'booking_id' => $booking->id,
+                    'from_status' => $fromStatus,
+                    'to_status' => BookingStatus::PendingPayment->value,
+                    'reason' => 'Menunggu pembayaran selisih perubahan jadwal/kamar',
+                    'actor_type' => 'admin',
+                    'actor_id' => $adminId,
+                    'created_at' => now(),
                 ]);
             }
 
@@ -298,7 +326,22 @@ class BookingChangeService
                 'processed_by_admin_id' => $adminId,
                 'processed_at' => now(),
             ]);
+
+            $updatedBooking = $booking->fresh();
         });
+
+        // Generate Midtrans Snap token AFTER transaction commits so DB lock is never held during external HTTP call
+        if ($pendingPaymentToTokenize && $updatedBooking) {
+            try {
+                $this->paymentService->generateSnapTokenForPayment($pendingPaymentToTokenize, $updatedBooking, 'Selisih Perubahan Booking');
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Snap token selisih perubahan booking akan dibuat saat pembayaran dibuka', [
+                    'booking_id' => $updatedBooking->id,
+                    'payment_id' => $pendingPaymentToTokenize->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 
     /**

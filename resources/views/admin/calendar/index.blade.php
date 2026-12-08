@@ -518,7 +518,7 @@
                 const newD = new Date(this.weekStartDate);
                 newD.setDate(newD.getDate() + (delta * 7));
                 this.weekStartDate = newD;
-                // If week is in different month, fetch month data
+                this.currentDate = new Date(newD.getFullYear(), newD.getMonth(), 1);
                 this.fetchData();
             },
 
@@ -527,6 +527,7 @@
                 const day = now.getDay();
                 const diff = now.getDate() - day + (day === 0 ? -6 : 1);
                 this.weekStartDate = new Date(now.setDate(diff));
+                this.currentDate = new Date(this.weekStartDate.getFullYear(), this.weekStartDate.getMonth(), 1);
                 this.fetchData();
             },
 
@@ -534,14 +535,27 @@
                 const current = parseLocalDate(this.agendaDateStr) || new Date();
                 current.setDate(current.getDate() + delta);
                 this.agendaDateStr = formatDateStr(current);
+                if (current.getMonth() !== this.currentDate.getMonth() || current.getFullYear() !== this.currentDate.getFullYear()) {
+                    this.currentDate = new Date(current.getFullYear(), current.getMonth(), 1);
+                    this.fetchData();
+                }
             },
 
             setAgendaToday() {
-                this.agendaDateStr = formatDateStr(new Date());
+                const now = new Date();
+                this.agendaDateStr = formatDateStr(now);
+                if (now.getMonth() !== this.currentDate.getMonth() || now.getFullYear() !== this.currentDate.getFullYear()) {
+                    this.currentDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                    this.fetchData();
+                }
             },
 
             onAgendaDateChange() {
-                // date updated via input
+                const selected = parseLocalDate(this.agendaDateStr);
+                if (selected && (selected.getMonth() !== this.currentDate.getMonth() || selected.getFullYear() !== this.currentDate.getFullYear())) {
+                    this.currentDate = new Date(selected.getFullYear(), selected.getMonth(), 1);
+                    this.fetchData();
+                }
             },
 
             scrollToTodayInGrid() {
@@ -613,7 +627,8 @@
                 return this.roomBlocks.find(b => {
                     if (b.room_id !== roomId) return false;
                     if (b.start_date > dateStr) return false;
-                    if (b.end_date && b.end_date < dateStr) return false;
+                    // Half-open [start_date, end_date): end_date is exclusive
+                    if (b.end_date && b.end_date <= dateStr) return false;
                     return true;
                 });
             },
@@ -729,9 +744,8 @@
             getBlockStyle(block) {
                 let endAdjusted;
                 if (block.end_date) {
-                    const endD = parseLocalDate(block.end_date);
-                    endD.setDate(endD.getDate() + 1);
-                    endAdjusted = formatDateStr(endD);
+                    // Half-open [start_date, end_date): end_date already represents the checkout/unblock boundary
+                    endAdjusted = block.end_date;
                 } else {
                     const year = this.currentDate.getFullYear();
                     const month = this.currentDate.getMonth();

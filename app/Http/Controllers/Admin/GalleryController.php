@@ -96,12 +96,12 @@ class GalleryController extends Controller
     public function replaceImage(Request $request, Gallery $gallery): RedirectResponse
     {
         $request->validate([
-            'image_file' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:' . $this->getMaxKb()],
+            'image_file' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,gif,avif,bmp', 'max:' . $this->getMaxKb()],
             'image'      => ['nullable', 'string'],
             'title'      => ['nullable', 'string', 'max:191'],
             'alt_text'   => ['nullable', 'string', 'max:255'],
         ], [
-            'image_file.image' => 'File harus berupa gambar yang valid (JPG, PNG, atau WEBP).',
+            'image_file.mimes' => 'File harus berupa gambar yang valid (JPG, PNG, WEBP, GIF, AVIF, atau BMP).',
             'image_file.max'   => 'Ukuran foto maksimal ' . config('image.upload_max_mb', 15) . 'MB.',
         ]);
 

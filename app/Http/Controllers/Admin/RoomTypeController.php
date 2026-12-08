@@ -37,7 +37,9 @@ class RoomTypeController extends Controller
     public function store(StoreRoomTypeRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $data['slug'] ?? Str::slug($data['name']);
+        $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? null, $data['name']);
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
+        $data['sort_order'] = $data['sort_order'] ?? 0;
 
         $roomType = RoomType::create($data);
 
@@ -84,11 +86,12 @@ class RoomTypeController extends Controller
     public function update(UpdateRoomTypeRequest $request, RoomType $roomType): RedirectResponse
     {
         $data = $request->validated();
-        $roomType->update($data);
+        $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? null, $data['name'], $roomType->id);
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : $roomType->is_active;
+        $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        if ($request->has('facilities')) {
-            $roomType->facilities()->sync($request->input('facilities', []));
-        }
+        $roomType->update($data);
+        $roomType->facilities()->sync($request->input('facilities', []));
 
         if ($request->has('images')) {
             $forceNewCover = $request->boolean('set_new_as_cover');
@@ -139,5 +142,23 @@ class RoomTypeController extends Controller
 
         $status = $roomType->is_active ? 'diaktifkan' : 'dinonaktifkan';
         return back()->with('success', "Tipe kamar berhasil {$status}.");
+    }
+
+    private function resolveUniqueSlug(?string $customSlug, string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug(filled($customSlug) ? $customSlug : $name) ?: 'tipe-kamar';
+        $slug = $base;
+        $counter = 2;
+
+        while (
+            RoomType::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
     }
 }
