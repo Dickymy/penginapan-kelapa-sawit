@@ -28,7 +28,11 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
-        <env name="LOYALTY_EARN_DIVISOR" value="1000"/>
-        <env name="LOYALTY_POINT_VALUE" value="50"/>
+        <env name="LOYALTY_ENABLED" value="true"/>
+        <env name="LOYALTY_EARN_RATE_PERCENT" value="5"/>
+        <env name="LOYALTY_MIN_REDEEM" value="5000"/>
+        <env name="LOYALTY_MAX_REDEMPTION_PERCENT" value="20"/>
+        <env name="LOYALTY_EXPIRY_MONTHS" value="18"/>
+        <env name="ADMIN_REQUIRE_2FA" value="false"/>
     </php>
 </phpunit>

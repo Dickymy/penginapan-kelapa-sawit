@@ -4,26 +4,40 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Earn Divisor
+    | Program Poin Loyalitas Aktif
     |--------------------------------------------------------------------------
     |
-    | Setiap Rp {earn_divisor} eligible amount = 1 poin.
-    | floor(eligible_amount / earn_divisor) = jumlah poin.
+    | Mengaktifkan atau menonaktifkan perolehan dan penukaran poin loyalitas.
+    | Dapat diubah langsung melalui Pengaturan Admin (grup: loyalty).
     |
     */
 
-    'earn_divisor' => (int) env('LOYALTY_EARN_DIVISOR', 1000),
+    'enabled' => filter_var(env('LOYALTY_ENABLED', true), FILTER_VALIDATE_BOOL),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Earn Rate Percent (Cashback Poin)
+    |--------------------------------------------------------------------------
+    |
+    | Persentase poin yang diperoleh dari eligible_loyalty_amount.
+    | Dengan 1 poin = Rp1 dan earn_rate_percent = 5:
+    | Transaksi Rp100.000 -> floor(100.000 * 5 / 100) = 5.000 poin (= Rp5.000).
+    |
+    */
+
+    'earn_rate_percent' => (int) env('LOYALTY_EARN_RATE_PERCENT', 5),
 
     /*
     |--------------------------------------------------------------------------
     | Point Value (Rupiah)
     |--------------------------------------------------------------------------
     |
-    | Nilai 1 poin dalam Rupiah saat redemption.
+    | Nilai tetap 1 poin dalam Rupiah saat redemption:
+    | 1 poin = Rp1 (1.000 poin = Rp1.000).
     |
     */
 
-    'point_value' => (int) env('LOYALTY_POINT_VALUE', 1),
+    'point_value' => 1,
 
     /*
     |--------------------------------------------------------------------------
@@ -31,17 +45,18 @@ return [
     |--------------------------------------------------------------------------
     |
     | Jumlah minimum poin yang harus dimiliki untuk melakukan redemption.
+    | Default: 5.000 poin (= Rp5.000).
     |
     */
 
-    'min_redeem' => (int) env('LOYALTY_MIN_REDEEM', 100),
+    'min_redeem' => (int) env('LOYALTY_MIN_REDEEM', 5000),
 
     /*
     |--------------------------------------------------------------------------
     | Maximum Redemption Percent
     |--------------------------------------------------------------------------
     |
-    | Persentase maksimum subtotal booking yang dapat dibayar dengan poin.
+    | Persentase maksimum subtotal kamar yang dapat dipotong dengan poin.
     |
     */
 
@@ -52,7 +67,7 @@ return [
     | Expiry Months
     |--------------------------------------------------------------------------
     |
-    | Jumlah bulan sebelum poin yang diperoleh expired.
+    | Jumlah bulan sebelum poin yang diperoleh kedaluwarsa.
     |
     */
 

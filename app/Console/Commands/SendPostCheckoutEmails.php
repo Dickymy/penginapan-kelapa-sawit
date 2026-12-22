@@ -2,53 +2,67 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\BookingStatus;
 use App\Mail\PostCheckoutMail;
 use App\Models\Booking;
+use App\Models\Setting;
+use App\Services\EmailDispatcher;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class SendPostCheckoutEmails extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'booking:send-post-checkout-emails';
+    protected $signature = 'booking:send-post-checkout-emails {--scheduled : Patuhi jam pengiriman dari pengaturan admin}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Mengirim email ucapan terima kasih dan ulasan untuk tamu yang check-out kemarin';
+    protected $description = 'Mengirim email ucapan terima kasih dan ajakan ulasan untuk tamu yang check-out kemarin';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(EmailDispatcher $emailDispatcher): int
     {
-        $yesterday = today()->subDay()->toDateString();
+        if (! $emailDispatcher->isTypeEnabled('post_checkout')) {
+            $this->info('Email pasca-checkout sedang dinonaktifkan di pengaturan.');
 
-        $bookings = Booking::where('status', 'checked_out')
-            // Using check_out date as proxy for now, but really should track checked_out_at time.
-            ->where('check_out', $yesterday)
-            ->whereNotNull('guest_email')
-            ->whereNull('checkout_email_sent_at')
-            ->get();
+            return self::SUCCESS;
+        }
 
-        $count = 0;
-        foreach ($bookings as $booking) {
-            try {
-                Mail::to($booking->guest_email)->send(new PostCheckoutMail($booking));
-                $booking->update(['checkout_email_sent_at' => now()]);
-                $count++;
-            } catch (\Exception $e) {
-                Log::error("Gagal mengirim email post-checkout (Booking ID: {$booking->id}): " . $e->getMessage());
+        if ($this->option('scheduled')) {
+            $targetTime = trim((string) Setting::get('email', 'post_checkout_time', '10:00')) ?: '10:00';
+            $nowWita = now()->timezone('Asia/Makassar')->format('H:i');
+
+            if ($nowWita < $targetTime) {
+                return self::SUCCESS;
             }
         }
 
-        $this->info("Berhasil mengirim {$count} email post-checkout.");
+        $yesterday = now()->timezone('Asia/Makassar')->subDay()->toDateString();
+
+        $bookings = Booking::whereIn('status', [
+                BookingStatus::CheckedOut->value,
+                BookingStatus::Completed->value,
+            ])
+            ->whereDate('check_out', $yesterday)
+            ->whereNotNull('guest_email')
+            ->where('guest_email', '!=', '')
+            ->whereNull('checkout_email_sent_at')
+            ->whereNull('email_unsubscribed_at')
+            ->whereDoesntHave('review')
+            ->get();
+
+        $queued = 0;
+        foreach ($bookings as $booking) {
+            $log = $emailDispatcher->sendOnce(
+                type: 'post_checkout',
+                recipient: $booking->guest_email,
+                mailable: new PostCheckoutMail($booking),
+                dedupeKey: "post_checkout:booking:{$booking->id}",
+                booking: $booking,
+            );
+
+            if ($log !== null) {
+                $queued++;
+            }
+        }
+
+        $this->info("Berhasil menjadwalkan {$queued} email pasca-checkout.");
+
+        return self::SUCCESS;
     }
 }

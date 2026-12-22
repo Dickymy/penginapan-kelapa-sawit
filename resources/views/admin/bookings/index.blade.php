@@ -24,8 +24,12 @@
     {{-- Quick Filters (horizontal chips) --}}
     <div class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0">
         <a href="{{ route('admin.bookings.index') }}"
-           class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition {{ !request()->hasAny(['status','source','search']) ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400' }}">
+           class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition {{ !request()->hasAny(['status','source','search','check_in','needs_attention']) ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400' }}">
             Semua
+        </a>
+        <a href="{{ route('admin.bookings.index', ['needs_attention' => 1]) }}"
+           class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition {{ request()->boolean('needs_attention') ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400' }}">
+            Perlu Perhatian
         </a>
         <a href="{{ route('admin.bookings.index', ['status' => 'confirmed', 'check_in' => today()->toDateString()]) }}"
            class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition {{ request('check_in') == today()->toDateString() && request('status') == 'confirmed' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400' }}">
@@ -68,7 +72,7 @@
             @endforeach
         </select>
         <button type="submit" class="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-200 transition">Filter</button>
-        @if(request()->hasAny(['status', 'source', 'search', 'check_in']))
+        @if(request()->hasAny(['status', 'source', 'search', 'check_in', 'needs_attention']))
             <a href="{{ route('admin.bookings.index') }}" class="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 text-center">Hapus</a>
         @endif
     </form>

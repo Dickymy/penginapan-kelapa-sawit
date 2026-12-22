@@ -63,15 +63,15 @@
 
                     <div>
                         <label for="price" class="block text-sm font-medium text-gray-700 mb-1">Harga Baru (Rp) <span class="text-red-500">*</span></label>
-                        <input type="number" id="price" name="price" inputmode="numeric" required min="0" step="1000" value="{{ old('price') }}" placeholder="Contoh: 250000"
-                               class="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 shadow-xs">
+                        <input type="number" id="price" name="price" inputmode="numeric" required min="0" step="1000" value="{{ old('price') }}" placeholder="Misal: 180000"
+                               class="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 shadow-xs placeholder:text-gray-400">
                         <x-form-error field="price" />
                     </div>
 
                     <div>
                         <label for="label" class="block text-sm font-medium text-gray-700 mb-1">Label (Opsional)</label>
-                        <input type="text" id="label" name="label" placeholder="Misal: Akhir Pekan, Libur Nasional" value="{{ old('label') }}"
-                               class="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 shadow-xs">
+                        <input type="text" id="label" name="label" value="{{ old('label') }}" placeholder="Misal: Tarif Lebaran atau Akhir Pekan"
+                               class="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 shadow-xs placeholder:text-gray-400">
                         <x-form-error field="label" />
                     </div>
 

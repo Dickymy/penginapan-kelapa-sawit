@@ -4,6 +4,10 @@
 @section('page-title', 'Detail Poin Loyalitas')
 
 @section('content')
+@php
+    $rules = $loyaltyRules ?? app(\App\Services\LoyaltyPointService::class)->getRules();
+    $pointValue = (int) ($rules['point_value'] ?? 1);
+@endphp
 <div class="space-y-6">
     <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -16,24 +20,38 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {{-- Balance Card --}}
         <div class="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 border border-gray-100">
-            <h2 class="text-sm font-medium text-gray-500 mb-1">Saldo Poin Saat Ini</h2>
-            <p class="text-3xl font-bold text-primary-700">{{ number_format($balance) }}</p>
-            <p class="text-xs text-gray-500 mt-1">Setara ≈ Rp{{ number_format($balance * config('loyalty.point_value', 50), 0, ',', '.') }}</p>
+            <h2 class="text-sm font-medium text-gray-500 mb-1">Saldo Poin</h2>
+            <p class="text-3xl font-bold text-primary-700 tabular-nums">{{ number_format($balance, 0, ',', '.') }} <span class="text-sm font-medium text-gray-400">poin</span></p>
+            <p class="text-xs text-gray-500 mt-1 tabular-nums">Setara Rp{{ number_format($balance * $pointValue, 0, ',', '.') }}</p>
         </div>
 
         {{-- Adjust Form --}}
-        <div class="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 border border-gray-100">
+        <div class="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 border border-gray-100"
+             x-data="{
+                 rawPoints: @js((string) old('points', '')),
+                 pointValue: {{ $pointValue }},
+                 get parsedDelta() {
+                     const n = parseInt(this.rawPoints, 10);
+                     return Number.isNaN(n) ? 0 : n;
+                 },
+                 formatNumber(val) {
+                     return new Intl.NumberFormat('id-ID').format(Math.abs(val));
+                 }
+             }">
             <h2 class="text-sm font-semibold text-gray-800 mb-3">Penyesuaian Manual</h2>
             <form action="{{ route('admin.loyalty.adjust', $user) }}" method="POST" class="space-y-3.5">
                 @csrf
                 <div>
                     <label for="points" class="block text-xs font-medium text-gray-600 mb-1">Jumlah Poin (+/-)</label>
-                    <input type="number" id="points" name="points" value="{{ old('points') }}" required class="w-full min-h-[42px] border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" placeholder="Contoh: 500 atau -100">
+                    <input type="number" id="points" name="points" x-model="rawPoints" required class="w-full min-h-[42px] border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" placeholder="5000 atau -2000">
+                    <p x-show="parsedDelta !== 0" x-cloak class="mt-1.5 text-xs font-medium tabular-nums" :class="parsedDelta > 0 ? 'text-emerald-700' : 'text-red-600'">
+                        <span x-text="parsedDelta > 0 ? '+' : '-'"></span><span x-text="formatNumber(parsedDelta)"></span> poin &middot; Rp<span x-text="formatNumber(parsedDelta * pointValue)"></span>
+                    </p>
                     @error('points') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="reason" class="block text-xs font-medium text-gray-600 mb-1">Alasan Penyesuaian</label>
-                    <input type="text" id="reason" name="reason" value="{{ old('reason') }}" required maxlength="255" class="w-full min-h-[42px] border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" placeholder="Contoh: Kompensasi atau koreksi poin">
+                    <input type="text" id="reason" name="reason" value="{{ old('reason') }}" placeholder="Misal: Koreksi poin atau bonus tamu langganan" required maxlength="255" class="w-full min-h-[42px] border border-gray-300 rounded-xl px-3.5 py-2 text-sm placeholder:text-gray-400 focus:ring-primary-500 focus:border-primary-500">
                     @error('reason') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <x-loading-button loading-text="Menyimpan..." class="min-h-[42px]">Simpan Penyesuaian</x-loading-button>
@@ -66,10 +84,10 @@
                             </span>
                         </td>
                         <td class="px-5 py-3.5 text-gray-700">{{ $tx->description }}</td>
-                        <td class="px-5 py-3.5 text-right font-semibold {{ $tx->points > 0 ? 'text-green-600' : 'text-red-600' }}">
-                            {{ $tx->points > 0 ? '+' : '' }}{{ number_format($tx->points) }}
+                        <td class="px-5 py-3.5 text-right font-semibold tabular-nums {{ $tx->points > 0 ? 'text-green-600' : 'text-red-600' }}">
+                            {{ $tx->points > 0 ? '+' : '' }}{{ number_format($tx->points, 0, ',', '.') }}
                         </td>
-                        <td class="px-5 py-3.5 text-right text-gray-700 font-medium">{{ number_format($tx->balance_after) }}</td>
+                        <td class="px-5 py-3.5 text-right text-gray-700 font-medium tabular-nums">{{ number_format($tx->balance_after, 0, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -89,14 +107,14 @@
                     <span class="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full {{ $tx->points > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
                         {{ $tx->type->label() }}
                     </span>
-                    <span class="text-sm font-bold {{ $tx->points > 0 ? 'text-green-600' : 'text-red-600' }}">
-                        {{ $tx->points > 0 ? '+' : '' }}{{ number_format($tx->points) }} poin
+                    <span class="text-sm font-bold tabular-nums {{ $tx->points > 0 ? 'text-green-600' : 'text-red-600' }}">
+                        {{ $tx->points > 0 ? '+' : '' }}{{ number_format($tx->points, 0, ',', '.') }} poin
                     </span>
                 </div>
                 <p class="text-sm text-gray-800">{{ $tx->description }}</p>
                 <div class="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-50">
                     <span>{{ $tx->created_at->format('d M Y, H:i') }} WITA</span>
-                    <span>Saldo: <strong class="text-gray-700">{{ number_format($tx->balance_after) }}</strong></span>
+                    <span class="tabular-nums">Saldo: <strong class="text-gray-700">{{ number_format($tx->balance_after, 0, ',', '.') }}</strong></span>
                 </div>
             </div>
         @empty

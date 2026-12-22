@@ -21,7 +21,19 @@ class AvailabilityController extends Controller
     {
         $validated = $request->validate([
             'check_in' => ['required', 'date', 'after_or_equal:today'],
-            'check_out' => ['required', 'date', 'after:check_in'],
+            'check_out' => [
+                'required',
+                'date',
+                'after:check_in',
+                function ($attribute, $value, $fail) use ($request) {
+                    $ci = $request->input('check_in');
+                    if (is_string($ci) && is_string($value) && strtotime($ci) && strtotime($value)) {
+                        if (Carbon::parse($ci)->diffInDays(Carbon::parse($value)) > 90) {
+                            $fail('Durasi menginap maksimal 90 malam per pemesanan.');
+                        }
+                    }
+                },
+            ],
             'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
             'room_type' => ['nullable', 'string', 'max:150'],
         ], [

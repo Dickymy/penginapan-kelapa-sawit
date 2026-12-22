@@ -42,14 +42,16 @@ class PasswordResetTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user) {
             $mail = $notification->toMail($user);
 
-            $this->assertSame('Atur Ulang Kata Sandi - Penginapan Kelapa Sawit', $mail->subject);
-            $this->assertSame('mail.reset-password', $mail->view);
+            $this->assertSame('Atur ulang kata sandi', $mail->subject);
+            $this->assertSame(['mail.reset-password', 'mail.text.reset-password'], $mail->view);
             $this->assertSame('Budi Santoso', $mail->viewData['userName']);
             $this->assertStringContainsString('/reset-password/' . $notification->token, $mail->viewData['url']);
 
-            $html = view($mail->view, $mail->viewData)->render();
-            $this->assertStringContainsString('Atur Ulang Kata Sandi', $html);
+            $html = view($mail->view[0], $mail->viewData)->render();
+            $text = view($mail->view[1], $mail->viewData)->render();
+            $this->assertStringContainsString('Atur ulang kata sandi', $html);
             $this->assertStringContainsString($mail->viewData['url'], $html);
+            $this->assertStringContainsString($mail->viewData['url'], $text);
 
             return true;
         });
@@ -65,12 +67,14 @@ class PasswordResetTest extends TestCase
         $notification = new VerifyEmail;
         $mail = $notification->toMail($user);
 
-        $this->assertSame('Verifikasi Email - Penginapan Kelapa Sawit', $mail->subject);
-        $this->assertSame('mail.verify-email', $mail->view);
+        $this->assertSame('Verifikasi alamat email', $mail->subject);
+        $this->assertSame(['mail.verify-email', 'mail.text.verify-email'], $mail->view);
 
-        $html = view($mail->view, $mail->viewData)->render();
-        $this->assertStringContainsString('Verifikasi Email Saya', $html);
+        $html = view($mail->view[0], $mail->viewData)->render();
+        $text = view($mail->view[1], $mail->viewData)->render();
+        $this->assertStringContainsString('Verifikasi email', $html);
         $this->assertStringContainsString(e($mail->viewData['url']), $html);
+        $this->assertStringContainsString($mail->viewData['url'], $text);
     }
 
     public function test_reset_password_link_fails_for_unknown_email(): void

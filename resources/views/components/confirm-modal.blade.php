@@ -40,9 +40,11 @@ $loadingText = match($variant) {
 
 <div x-data="{ open: false, submitting: false }"
      x-on:open-confirm.window="if ($event.detail.id === '{{ $id }}') { open = true; submitting = false; }"
-     x-on:keydown.escape.window="if (open) open = false"
+     x-on:keydown.escape.window="if (open && !submitting) open = false"
+     x-on:pageshow.window="submitting = false; open = false"
      x-show="open"
      x-cloak
+     @click.stop
      class="fixed inset-0 z-50 overflow-y-auto"
      role="dialog"
      aria-modal="true"
@@ -53,7 +55,7 @@ $loadingText = match($variant) {
          x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
          x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
          class="fixed inset-0 bg-black/50"
-         @click="if (!submitting) open = false"></div>
+         @click.stop="if (!submitting) open = false"></div>
 
     {{-- Modal --}}
     <div class="flex min-h-full items-center justify-center p-4">
@@ -82,6 +84,8 @@ $loadingText = match($variant) {
                             @method('DELETE')
                         @elseif(strtoupper($method) === 'PATCH')
                             @method('PATCH')
+                        @elseif(strtoupper($method) === 'PUT')
+                            @method('PUT')
                         @endif
                         <button type="submit"
                                 :disabled="submitting"
@@ -96,7 +100,20 @@ $loadingText = match($variant) {
                     </form>
                 @elseif($formId)
                     <button type="button"
-                            @click="submitting = true; document.getElementById('{{ $formId }}').requestSubmit ? document.getElementById('{{ $formId }}').requestSubmit() : document.getElementById('{{ $formId }}').submit()"
+                            @click="
+                                const form = document.getElementById('{{ $formId }}');
+                                if (!form) return;
+                                if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
+                                    open = false;
+                                    return;
+                                }
+                                submitting = true;
+                                if (typeof window.pksSubmit === 'function') {
+                                    window.pksSubmit(form);
+                                } else {
+                                    form.requestSubmit ? form.requestSubmit() : form.submit();
+                                }
+                            "
                             :disabled="submitting"
                             class="px-4 py-2 text-sm font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition disabled:opacity-60 inline-flex items-center {{ $btnClass }}">
                         <svg x-show="submitting" x-cloak class="animate-spin -ml-0.5 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">

@@ -25,13 +25,12 @@
 
                 <div>
                     <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
-                    <input type="email" name="email" id="email" value="{{ old('email') }}" required autofocus
-                           placeholder="admin@email.com"
-                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('email') border-red-300 @enderror">
+                    <input type="email" name="email" id="email" value="{{ old('email') }}" placeholder="Email admin" required autofocus
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('email') border-red-300 @enderror">
                 </div>
 
                 <div>
-                    <x-password-input name="password" label="Kata Sandi" :required="true" autocomplete="current-password" />
+                    <x-password-input name="password" label="Kata Sandi" placeholder="Masukkan kata sandi admin" :required="true" autocomplete="current-password" />
                 </div>
 
                 <div class="flex items-center">

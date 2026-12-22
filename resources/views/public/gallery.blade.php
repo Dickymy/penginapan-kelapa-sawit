@@ -14,19 +14,21 @@
 
 <x-page-header
     variant="plain"
-    eyebrow="Dokumentasi Properti"
+    eyebrow="Foto Asli"
     title="Galeri Penginapan"
-    subtitle="Foto asli kamar, halaman parkir, dan suasana lingkungan Penginapan Kelapa Sawit di Kota Bangun II."
+    subtitle="Foto asli kamar, halaman parkir, dan lingkungan Penginapan Kelapa Sawit di Gunung Kelambu, SP 2, Kota Bangun II."
     :meta="$galleries->isNotEmpty() ? $galleries->count() . ' foto tersedia · Ketuk foto untuk memperbesar' : null"
     :breadcrumbs="[['label' => 'Galeri']]"
 />
 
 {{-- ===== GALLERY GRID + LIGHTBOX ===== --}}
 <div class="bg-gray-50 min-h-screen"
+     @if($galleries->isNotEmpty())
      x-data="publicGallery()"
      @keydown.escape.window="if(open) closeLightbox()"
      @keydown.arrow-left.window="if(open) prev()"
-     @keydown.arrow-right.window="if(open) next()">
+     @keydown.arrow-right.window="if(open) next()"
+     @endif>
 
     @if($galleries->isEmpty())
     {{-- Empty state --}}
@@ -102,7 +104,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div class="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm px-5 sm:px-6 py-7 sm:py-10 text-center max-w-2xl mx-auto">
             <h2 class="text-lg sm:text-xl font-bold text-gray-900">Tertarik Menginap di Penginapan Kelapa Sawit?</h2>
-            <p class="text-gray-600 text-sm mt-1.5 mb-5 leading-relaxed">Pesan kamar pilihan Anda sekarang dan nikmati suasana menginap yang bersih, tenang, dan strategis.</p>
+            <p class="text-gray-600 text-sm mt-1.5 mb-5 leading-relaxed">Cek ketersediaan dan pilih kamar sesuai jadwal menginap Anda.</p>
             <a href="{{ route('rooms.index') }}"
                class="inline-flex items-center justify-center w-full sm:w-auto min-h-[44px] gap-2 px-6 py-3 bg-primary-600 text-white rounded-xl font-bold text-sm
                       hover:bg-primary-500 md:hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary-600/25
@@ -163,13 +165,13 @@
                      draggable="false">
 
                 {{-- Layer 2: Large image (Smooth fade-in on top when loaded) --}}
-                <img :src="images[currentIndex]?.large"
+                <img x-ref="largeImg"
+                     :src="open ? images[currentIndex]?.large : ''"
                      :alt="images[currentIndex]?.title || 'Foto penginapan'"
-                     :key="currentIndex"
                      class="absolute inset-0 m-auto max-h-[78vh] sm:max-h-[82vh] max-w-[94vw] sm:max-w-[88vw] object-contain select-none rounded-xl transition-opacity duration-300"
                      :class="largeLoaded ? 'opacity-100' : 'opacity-0'"
-                     x-on:load="largeLoaded = true"
-                     x-on:error="largeLoaded = true"
+                     x-on:load="if ($el.naturalWidth > 0) largeLoaded = true"
+                     x-on:error="largeLoaded = false"
                      @click.stop
                      draggable="false">
             </div>
@@ -243,6 +245,15 @@ function publicGallery() {
             ];
         })->values()) }},
 
+        _checkLargeLoaded() {
+            this.$nextTick(() => {
+                const img = this.$refs.largeImg;
+                if (img && img.complete && img.naturalWidth > 0) {
+                    this.largeLoaded = true;
+                }
+            });
+        },
+
         openLightbox(index) {
             this.currentIndex = index;
             this.largeLoaded = false;
@@ -250,6 +261,7 @@ function publicGallery() {
             this._lockScroll();
             this._preload(index);
             this._syncThumb();
+            this._checkLargeLoaded();
         },
 
         closeLightbox() {
@@ -262,6 +274,7 @@ function publicGallery() {
             this.largeLoaded = false;
             this._preload(this.currentIndex);
             this._syncThumb();
+            this._checkLargeLoaded();
         },
 
         prev() {
@@ -269,6 +282,7 @@ function publicGallery() {
             this.largeLoaded = false;
             this._preload(this.currentIndex);
             this._syncThumb();
+            this._checkLargeLoaded();
         },
 
         goTo(index) {
@@ -277,6 +291,7 @@ function publicGallery() {
             this.largeLoaded = false;
             this._preload(index);
             this._syncThumb();
+            this._checkLargeLoaded();
         },
 
         touchStart(e) {

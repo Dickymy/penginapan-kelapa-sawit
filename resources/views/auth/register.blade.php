@@ -12,51 +12,50 @@
                 <img src="{{ asset('images/logo.webp') }}" alt="Logo Penginapan Kelapa Sawit" class="h-14 w-auto object-contain">
             </div>
             <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Daftar Akun</h1>
-            <p class="text-sm text-gray-600 mt-1.5">Buat akun untuk menikmati manfaat member: histori, poin, dan autofill data.</p>
+            <p class="text-sm text-gray-600 mt-1.5">Buat akun untuk menyimpan riwayat booking dan poin.</p>
         </div>
 
         @if ($errors->any())
             <x-alert type="error" message="Beberapa data belum benar. Silakan periksa kembali." />
         @endif
 
-        <form method="POST" action="{{ route('register') }}" class="space-y-4" x-data="{ submitting: false, password: '', confirmation: '' }" @submit="submitting = true">
+        <form method="POST" action="{{ route('register') }}" class="space-y-4" x-data="{ submitting: false, password: '', confirmation: '' }" @submit="submitting = true" @pageshow.window="submitting = false">
             @csrf
 
             <div>
                 <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
                 <input type="text" name="name" id="name" value="{{ old('name') }}" required autofocus
+                       placeholder="Nama lengkap"
                        autocomplete="name"
-                       placeholder="Nama lengkap Anda"
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('name') border-red-300 @enderror">
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('name') border-red-300 @enderror">
                 <x-form-error field="name" />
             </div>
 
             <div>
                 <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email <span class="text-red-500">*</span></label>
                 <input type="email" name="email" id="email" value="{{ old('email') }}" required
-                       autocomplete="email"
                        placeholder="nama@email.com"
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('email') border-red-300 @enderror">
+                       autocomplete="email"
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('email') border-red-300 @enderror">
                 <x-form-error field="email" />
             </div>
 
             <div>
                 <label for="whatsapp" class="block text-sm font-medium text-gray-700 mb-1">Nomor WhatsApp <span class="text-red-500">*</span></label>
                 <input type="tel" name="whatsapp" id="whatsapp" value="{{ old('whatsapp') }}" required
+                       placeholder="08xxxxxxxxxx"
                        autocomplete="tel"
                        inputmode="tel"
-                       placeholder="08xxxxxxxxxx"
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('whatsapp') border-red-300 @enderror">
-                <p class="mt-1 text-xs text-gray-500">Format: 08xx, 628xx, atau +628xx</p>
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('whatsapp') border-red-300 @enderror">
                 <x-form-error field="whatsapp" />
             </div>
 
             <div>
-                <x-password-input name="password" label="Kata sandi" :required="true" :show-hints="true" autocomplete="new-password" x-model="password" />
+                <x-password-input name="password" label="Kata sandi" placeholder="Minimal 8 karakter" :required="true" :show-hints="true" autocomplete="new-password" x-model="password" />
             </div>
 
             <div>
-                <x-password-input name="password_confirmation" id="password_confirmation" label="Konfirmasi kata sandi" :required="true" :show-hints="false" autocomplete="new-password" x-model="confirmation" />
+                <x-password-input name="password_confirmation" id="password_confirmation" label="Konfirmasi kata sandi" placeholder="Ulangi kata sandi" :required="true" :show-hints="false" autocomplete="new-password" x-model="confirmation" />
                 <div class="mt-1.5" x-show="confirmation.length > 0" x-cloak>
                     <p class="text-xs flex items-center gap-1.5"
                        :class="confirmation === password ? 'text-green-600' : 'text-red-500'">
@@ -72,8 +71,6 @@
                     </p>
                 </div>
             </div>
-
-            <p class="text-xs text-gray-400">Contoh pola: <code class="bg-gray-100 px-1 py-0.5 rounded">SawitAman2026!</code> — jangan gunakan contoh ini secara langsung.</p>
 
             <button type="submit"
                     :disabled="submitting"

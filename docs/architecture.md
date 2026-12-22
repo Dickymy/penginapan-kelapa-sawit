@@ -203,7 +203,7 @@ Event di-dispatch **setelah** transaction commit (bukan di dalam `DB::transactio
 | `PhoneNormalizer` | `Support/Phone/PhoneNormalizer.php` | Normalisasi nomor telepon ke format 628xxx |
 | `WhatsApp` | `Support/WhatsApp.php` | Generate wa.me URL, validasi nomor Indonesia |
 | `WhatsAppHelper` | `Support/WhatsAppHelper.php` | Helper tambahan WhatsApp |
-| `ArrivalTimeSlots` | `Support/ArrivalTimeSlots.php` | Generate slot waktu kedatangan dari config (14:00–23:30 per 30 menit + "Belum pasti") |
+| `ArrivalTimeSlots` | `Support/ArrivalTimeSlots.php` | Generate slot waktu kedatangan dari `StayTimes` (06:00–23:30 per 30 menit + "Belum pasti") |
 
 ---
 

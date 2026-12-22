@@ -28,15 +28,15 @@
 
         <div>
             <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Jumlah (Rp)</label>
-            <input type="number" name="amount" id="amount" value="{{ old('amount') }}" min="1"
-                   class="w-full border-gray-300 rounded-md text-sm @error('amount') border-red-500 @enderror">
+            <input type="number" name="amount" id="amount" value="{{ old('amount') }}" min="1" placeholder="Misal: 120000"
+                   class="w-full border-gray-300 rounded-md text-sm placeholder:text-gray-400 @error('amount') border-red-500 @enderror">
             @error('amount') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
         </div>
 
         <div>
             <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
-            <textarea name="description" id="description" rows="3"
-                      class="w-full border-gray-300 rounded-md text-sm @error('description') border-red-500 @enderror">{{ old('description') }}</textarea>
+            <textarea name="description" id="description" rows="3" placeholder="Misal: Bayar listrik bulan ini atau beli sabun & pewangi"
+                      class="w-full border-gray-300 rounded-md text-sm placeholder:text-gray-400 @error('description') border-red-500 @enderror">{{ old('description') }}</textarea>
             @error('description') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
         </div>
 

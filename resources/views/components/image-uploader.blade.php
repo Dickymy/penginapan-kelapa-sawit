@@ -4,23 +4,27 @@
     'multiple' => false,
     'variants' => false,
     'maxFiles' => 1,
-    'maxSizeMb' => 30,
+    'maxSizeMb' => null,
     'existingImages' => [],
     'label' => 'Unggah Foto',
-    'hint' => 'Format JPG, PNG, WEBP, GIF, AVIF (hingga 30 MB). Otomatis dikompres ke WebP agar cepat & anti gagal.',
+    'hint' => null,
     'compress' => true,
     'maxWidth' => 1920,
     'quality' => 0.84,
     'targetMaxKb' => 800,
 ])
+@php
+    $effectiveMaxSizeMb = max(1, (int) ($maxSizeMb ?? config('image.upload_max_mb', 15)));
+    $effectiveHint = $hint ?? "Format JPG, PNG, atau WEBP (maks. {$effectiveMaxSizeMb} MB).";
+@endphp
 
 <div x-data="imageUploader({
-        name: '{{ $name }}',
-        directory: '{{ $directory }}',
+        name: {{ \Illuminate\Support\Js::from($name) }},
+        directory: {{ \Illuminate\Support\Js::from($directory) }},
         multiple: {{ $multiple ? 'true' : 'false' }},
         variants: {{ $variants ? 'true' : 'false' }},
         maxFiles: {{ (int) $maxFiles }},
-        maxSizeMb: {{ max((int) $maxSizeMb, 30) }},
+        maxSizeMb: {{ $effectiveMaxSizeMb }},
         compress: {{ $compress ? 'true' : 'false' }},
         maxWidth: {{ (int) $maxWidth }},
         quality: {{ (float) $quality }},
@@ -30,12 +34,8 @@
     })"
     class="w-full">
 
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+    <div class="mb-2">
         <label class="block text-sm font-semibold text-gray-800">{{ $label }}</label>
-        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
-            <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            Auto Kompres WebP &amp; Anti Gagal
-        </span>
     </div>
 
     {{-- Inline Validation / Queue Alert --}}
@@ -43,7 +43,9 @@
          :class="noticeType === 'error' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-amber-50 border-amber-200 text-amber-800'"
          class="mb-3 p-3 rounded-xl border text-xs flex items-start justify-between gap-2">
         <span class="leading-relaxed break-words min-w-0" x-text="notice"></span>
-        <button type="button" @click="notice = ''" class="shrink-0 opacity-70 hover:opacity-100 px-1" aria-label="Tutup pesan">✕</button>
+        <button type="button" @click="notice = ''" class="shrink-0 opacity-70 hover:opacity-100 p-1" aria-label="Tutup pesan">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
     </div>
 
     {{-- Drag & Drop Zone --}}
@@ -59,7 +61,7 @@
         @click="$refs.fileInput.click()">
 
         <input type="file" x-ref="fileInput" class="hidden"
-               accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,image/*"
+               accept="image/jpeg,image/png,image/webp"
                {{ $multiple ? 'multiple' : '' }}
                @change="handleFileSelect($event)">
 
@@ -72,19 +74,7 @@
         <p class="text-sm font-semibold text-gray-800 pointer-events-none">
             <span class="text-primary-600">Pilih file foto</span> atau tarik &amp; lepaskan ke sini
         </p>
-        <p class="text-xs text-gray-500 mt-1 leading-relaxed pointer-events-none">{{ $hint }}</p>
-
-        <div class="mt-3.5 flex flex-wrap items-center justify-center gap-1.5 pointer-events-none">
-            <span class="inline-flex items-center text-[11px] font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
-                Auto Kompres &lt; 800 KB
-            </span>
-            <span class="inline-flex items-center text-[11px] font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
-                Auto Retry Jaringan
-            </span>
-            <span class="inline-flex items-center text-[11px] font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
-                Siap Tampil WebP
-            </span>
-        </div>
+        <p class="text-xs text-gray-500 mt-1 leading-relaxed pointer-events-none">{{ $effectiveHint }}</p>
     </div>
 
     {{-- File List & Upload Cards --}}
@@ -354,9 +344,9 @@ window.pksCompressImage = async function (file, options = {}) {
 window.pksIsAcceptedImageFile = function (file) {
     if (!file) return false;
     const type = (file.type || '').toLowerCase();
-    if (type.startsWith('image/')) return true;
+    if (['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(type)) return true;
     const name = (file.name || '').toLowerCase();
-    return /\.(jpe?g|png|webp|gif|avif|bmp|heic|heif)$/i.test(name);
+    return /\.(jpe?g|png|webp)$/i.test(name);
 };
 
 window.pksGetCsrfToken = function (fallbackToken) {
@@ -531,9 +521,11 @@ document.addEventListener('alpine:init', () => {
                     }
                 } catch (e) {
                     console.warn('Client-side compression fallback:', e);
-                    if (fileObj.originalSize > fileObj.targetMaxBytes) {
+                    const allowedRawMimes = ['image/jpeg', 'image/png', 'image/webp'];
+                    const isAllowedRaw = allowedRawMimes.includes((fileObj.file.type || '').toLowerCase());
+                    if (!isAllowedRaw || fileObj.originalSize > fileObj.targetMaxBytes) {
                         fileObj.status = 'error';
-                        fileObj.error = 'Format foto ini tidak dapat dibaca browser (misalnya HEIC). Konversi ke JPG/PNG atau pilih foto lain.';
+                        fileObj.error = 'Format foto tidak didukung atau tidak dapat diproses browser. Gunakan JPG, PNG, atau WEBP.';
                         return;
                     }
                 }

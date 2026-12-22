@@ -17,14 +17,14 @@
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Nama Layanan <span class="text-red-500">*</span></label>
-            <input type="text" name="name" value="{{ old('name', $addon->name) }}" required class="w-full rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500">
+            <input type="text" name="name" value="{{ old('name', $addon->name) }}" placeholder="Misal: Extra Bed" required class="w-full rounded-lg border-gray-300 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500">
             @error('name') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Harga (Rp) <span class="text-red-500">*</span></label>
-                <input type="number" name="price" value="{{ old('price', $addon->price) }}" required min="0" class="w-full rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500">
+                <input type="number" name="price" value="{{ old('price', $addon->price) }}" placeholder="Misal: 50000" required min="0" class="w-full rounded-lg border-gray-300 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500">
                 @error('price') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
 
@@ -40,7 +40,7 @@
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
-            <textarea name="description" rows="3" class="w-full rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500">{{ old('description', $addon->description) }}</textarea>
+            <textarea name="description" rows="3" placeholder="Penjelasan singkat layanan tambahan ini" class="w-full rounded-lg border-gray-300 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500">{{ old('description', $addon->description) }}</textarea>
             @error('description') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
 

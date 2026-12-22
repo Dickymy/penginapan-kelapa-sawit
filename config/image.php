@@ -18,6 +18,7 @@ return [
 
     'max_width' => (int) env('IMAGE_MAX_WIDTH', 2560),
     'max_height' => (int) env('IMAGE_MAX_HEIGHT', 1920),
+    'max_source_dimension' => (int) env('IMAGE_MAX_SOURCE_DIMENSION', 8000),
 
     /*
     |--------------------------------------------------------------------------
@@ -52,9 +53,6 @@ return [
         'image/jpeg',
         'image/png',
         'image/webp',
-        'image/gif',
-        'image/avif',
-        'image/bmp',
     ],
 
     /*

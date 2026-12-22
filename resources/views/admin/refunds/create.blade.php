@@ -6,7 +6,7 @@
 <div class="mx-auto">
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Buat Refund</h1>
-        <p class="text-gray-600 mt-1">Booking: {{ $booking->booking_code }} — {{ $booking->guest_name }}</p>
+        <p class="text-gray-600 mt-1">Booking: {{ $booking->booking_code }} &middot; {{ $booking->guest_name }}</p>
     </div>
 
     <div class="bg-white rounded-lg shadow p-6">
@@ -36,7 +36,8 @@
                 </label>
                 <input type="number" name="amount" id="amount" value="{{ old('amount') }}"
                     min="1" max="{{ $maxRefundable }}"
-                    class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500"
+                    placeholder="Nominal refund dalam Rupiah"
+                    class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 placeholder:text-gray-400"
                     required>
                 <p class="text-xs text-gray-500 mt-1">Maksimal: Rp{{ number_format($maxRefundable, 0, ',', '.') }}</p>
                 @error('amount')
@@ -50,8 +51,8 @@
                 </label>
                 <input type="text" name="reason" id="reason" value="{{ old('reason') }}"
                     maxlength="255"
-                    class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500"
-                    placeholder="Contoh: Tamu membatalkan karena alasan darurat"
+                    placeholder="Misal: Pembatalan sesuai permintaan tamu"
+                    class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 placeholder:text-gray-400"
                     required>
                 @error('reason')
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
@@ -63,8 +64,8 @@
                     Catatan (opsional)
                 </label>
                 <textarea name="notes" id="notes" rows="3"
-                    class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500"
-                    placeholder="Catatan internal tambahan...">{{ old('notes') }}</textarea>
+                    placeholder="Nomor referensi transfer atau catatan lain (opsional)"
+                    class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 placeholder:text-gray-400">{{ old('notes') }}</textarea>
                 @error('notes')
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror

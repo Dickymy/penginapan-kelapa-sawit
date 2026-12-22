@@ -25,7 +25,7 @@
                   @submit.prevent="
                       if ($el.checkValidity()) {
                           submitting = true;
-                          $el.submit();
+                          window.pksSubmit($el);
                       } else {
                           $el.reportValidity();
                       }
@@ -39,15 +39,14 @@
                     </label>
                     <input type="text" name="booking_code" id="booking_code"
                            value="{{ old('booking_code') }}"
+                           placeholder="Misal: BKG-202612-0001"
                            required
-                           placeholder="Contoh: BKG-202607-0001"
                            autocomplete="off"
                            autocorrect="off"
                            autocapitalize="characters"
                            spellcheck="false"
                            enterkeyhint="next"
                            class="w-full min-h-[44px] rounded-xl border-gray-300 shadow-xs focus:border-primary-500 focus:ring-primary-500 text-base px-4 py-3 font-mono uppercase placeholder:normal-case placeholder:font-sans placeholder:text-gray-400">
-                    <p class="mt-1.5 text-xs text-gray-500">Kode booking tertera pada halaman konfirmasi dan email Anda.</p>
                     <x-form-error field="booking_code" />
                 </div>
 
@@ -58,13 +57,12 @@
                     </label>
                     <input type="tel" name="guest_whatsapp" id="guest_whatsapp"
                            value="{{ old('guest_whatsapp') }}"
+                           placeholder="08xxxxxxxxxx"
                            required
                            inputmode="tel"
-                           placeholder="Contoh: 081234567890"
                            autocomplete="tel"
                            enterkeyhint="done"
                            class="w-full min-h-[44px] rounded-xl border-gray-300 shadow-xs focus:border-primary-500 focus:ring-primary-500 text-base px-4 py-3 placeholder:text-gray-400">
-                    <p class="mt-1.5 text-xs text-gray-500">Nomor WhatsApp yang Anda masukkan saat memesan.</p>
                     <x-form-error field="guest_whatsapp" />
                 </div>
 
@@ -94,7 +92,7 @@
             {{-- Login CTA --}}
             <div class="text-center">
                 <p class="text-sm text-gray-600 mb-3">Sudah memiliki akun member?</p>
-                <a href="{{ route('login') }}"
+                <a href="{{ route('login', ['redirect' => route('member.bookings.index', [], false)]) }}"
                    class="w-full min-h-[44px] inline-flex items-center justify-center px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-semibold text-sm hover:bg-gray-50 active:scale-[0.98] transition">
                     <svg class="w-4 h-4 mr-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>

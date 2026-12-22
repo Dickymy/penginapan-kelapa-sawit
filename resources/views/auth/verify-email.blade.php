@@ -18,7 +18,7 @@
             <x-alert type="success" message="Link verifikasi baru telah dikirim ke email Anda." />
         @endif
 
-        <form method="POST" action="{{ route('verification.send') }}" x-data="{ submitting: false }" @submit="submitting = true">
+        <form method="POST" action="{{ route('verification.send') }}" x-data="{ submitting: false }" @submit="submitting = true" @pageshow.window="submitting = false">
             @csrf
             <button type="submit"
                     :disabled="submitting"

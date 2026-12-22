@@ -12,10 +12,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(\App\Http\Middleware\SetCacheHeaders::class);
-        $middleware->trustProxies(at: '*');
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
+        $middleware->alias([
+            'admin.idle' => \App\Http\Middleware\AdminIdleTimeout::class,
+            'admin.2fa' => \App\Http\Middleware\EnsureAdminTwoFactorVerified::class,
+            'member.tab' => \App\Http\Middleware\MemberTabResponseHeaders::class,
+        ]);
 
         $middleware->redirectGuestsTo(function ($request) {
-            if ($request->is('admin/*') || $request->routeIs('admin.*')) {
+            if ($request->is('admin', 'admin/*') || $request->routeIs('admin.*')) {
                 return route('admin.login');
             }
 
@@ -23,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $middleware->redirectUsersTo(function ($request) {
-            if ($request->is('admin/*') || $request->routeIs('admin.*')) {
+            if ($request->is('admin', 'admin/*') || $request->routeIs('admin.*')) {
                 return route('admin.dashboard');
             }
 

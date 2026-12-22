@@ -130,7 +130,7 @@ class ImageUploadService
         $actualMime = $file->getMimeType();
         if (! in_array($actualMime, $allowedMimes, true)) {
             throw new \InvalidArgumentException(
-                'Format gambar tidak didukung. Gunakan JPG, PNG, WebP, GIF, atau AVIF.'
+                'Format gambar tidak didukung. Gunakan JPG, PNG, atau WebP.'
             );
         }
 
@@ -143,31 +143,26 @@ class ImageUploadService
 
         if (! $this->isValidImage($file)) {
             throw new \InvalidArgumentException(
-                'File rusak atau bukan gambar yang valid.'
+                'File rusak, dimensi terlalu besar, atau bukan gambar yang valid.'
             );
         }
     }
 
     /**
-     * Check if a file is actually a valid image (not just by extension).
+     * Check if a file is actually a valid image within safe pixel bounds (anti decompression bomb).
      */
     private function isValidImage(UploadedFile $file): bool
     {
+        $maxDim = (int) config('image.max_source_dimension', 8000);
+
         try {
             $imageInfo = @getimagesize($file->getPathname());
 
-            if ($imageInfo !== false && $imageInfo[0] > 0 && $imageInfo[1] > 0) {
+            if ($imageInfo !== false
+                && $imageInfo[0] > 0 && $imageInfo[1] > 0
+                && $imageInfo[0] <= $maxDim && $imageInfo[1] <= $maxDim
+            ) {
                 return true;
-            }
-
-            // Fallback check via Imagick for formats getimagesize may not recognize (e.g. AVIF)
-            if (extension_loaded('imagick')) {
-                $im = new \Imagick();
-                $im->pingImage($file->getPathname());
-                $valid = $im->getImageWidth() > 0 && $im->getImageHeight() > 0;
-                $im->clear();
-
-                return $valid;
             }
 
             return false;

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSettingsRequest;
+use App\Models\AuditLog;
 use App\Models\RoomType;
 use App\Models\Setting;
 use App\Services\ImageUploadService;
+use App\Services\LoyaltyPointService;
 use App\Support\HeroImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +20,8 @@ class SettingsController extends Controller
         'general' => 'Umum & Tampilan',
         'contact' => 'Kontak & Peta',
         'booking' => 'Waktu Menginap',
+        'loyalty' => 'Poin Loyalitas',
+        'email' => 'Notifikasi Email',
         'seo' => 'SEO',
     ];
 
@@ -56,8 +60,139 @@ class SettingsController extends Controller
             'map_url' => ['label' => 'URL Peta (Google Maps)', 'type' => 'url', 'public' => true],
         ],
         'booking' => [
-            'check_in_time' => ['label' => 'Jam Check-in', 'type' => 'time', 'public' => true],
-            'check_out_time' => ['label' => 'Jam Check-out', 'type' => 'time', 'public' => true],
+            'check_in_time' => [
+                'label' => 'Jam Check-in',
+                'type' => 'time',
+                'public' => true,
+                'hint' => 'Kosongkan jika jam check-in fleksibel.',
+            ],
+            'check_out_time' => [
+                'label' => 'Jam Check-out Maksimal',
+                'type' => 'time',
+                'public' => true,
+                'hint' => 'Batas maksimal tamu keluar kamar (contoh 13:00 WITA).',
+            ],
+        ],
+        'loyalty' => [
+            'enabled' => [
+                'label' => 'Program Poin Aktif',
+                'type' => 'boolean',
+                'default' => true,
+                'hint' => 'Jika nonaktif, poin baru dan penukaran berhenti sementara. Saldo member tetap tersimpan.',
+            ],
+            'earn_rate_percent' => [
+                'label' => 'Poin per Transaksi (%)',
+                'type' => 'integer',
+                'default' => 5,
+                'min' => 0,
+                'max' => 25,
+                'hint' => 'Persentase poin dari total bayar setelah menginap selesai.',
+            ],
+            'min_redeem' => [
+                'label' => 'Minimum Penukaran (Poin)',
+                'type' => 'integer',
+                'default' => 5000,
+                'min' => 1000,
+                'max' => 1000000,
+                'hint' => 'Minimal saldo agar bisa dipakai saat checkout.',
+            ],
+            'max_redemption_percent' => [
+                'label' => 'Batas Maksimal Potongan (%)',
+                'type' => 'integer',
+                'default' => 20,
+                'min' => 5,
+                'max' => 50,
+                'hint' => 'Persentase maksimal dari harga kamar per pesanan.',
+            ],
+            'expiry_months' => [
+                'label' => 'Masa Berlaku (Bulan)',
+                'type' => 'integer',
+                'default' => 18,
+                'min' => 1,
+                'max' => 60,
+                'hint' => 'Lama berlaku poin sejak diterima.',
+            ],
+        ],
+        'email' => [
+            'from_name' => [
+                'label' => 'Nama Pengirim Email',
+                'type' => 'string',
+                'default' => 'Penginapan Kelapa Sawit',
+                'hint' => 'Tampil sebagai nama pengirim di kotak masuk tamu. Alamat pengirim (From) diatur melalui file .env.',
+            ],
+            'reply_to_email' => [
+                'label' => 'Alamat Balasan Tamu (Reply-To)',
+                'type' => 'string',
+                'default' => 'penginapankelapasawit@gmail.com',
+                'hint' => 'Jika tamu membalas email booking, balasan masuk ke alamat ini.',
+            ],
+            'admin_recipients' => [
+                'label' => 'Email Penerima Notifikasi Admin',
+                'type' => 'string',
+                'input' => 'textarea',
+                'rows' => 2,
+                'default' => 'penginapankelapasawit@gmail.com',
+                'hint' => 'Menerima notifikasi pengajuan perubahan, pembayaran terlambat, dan ringkasan ulasan. Pisahkan dengan koma jika lebih dari satu.',
+            ],
+            'payment_reminder_enabled' => [
+                'label' => 'Kirim Pengingat Pembayaran (1x)',
+                'type' => 'boolean',
+                'default' => true,
+                'hint' => 'Mengirim 1 email pengingat berisi tombol bayar bila booking belum dibayar.',
+            ],
+            'payment_reminder_delay_minutes' => [
+                'label' => 'Jeda Pengingat Bayar (Menit)',
+                'type' => 'integer',
+                'default' => 15,
+                'min' => 5,
+                'max' => 60,
+                'hint' => 'Menit setelah booking dibuat sebelum pengingat dikirim (disarankan 15 menit).',
+            ],
+            'checkin_reminder_enabled' => [
+                'label' => 'Kirim Pengingat Check-in H-1',
+                'type' => 'boolean',
+                'default' => true,
+                'hint' => 'Hanya dikirim bila tamu memesan minimal 2 hari sebelum check-in.',
+            ],
+            'checkin_reminder_time' => [
+                'label' => 'Jam Kirim Pengingat Check-in (WITA)',
+                'type' => 'time',
+                'default' => '09:00',
+            ],
+            'post_checkout_enabled' => [
+                'label' => 'Kirim Ucapan & Ajakan Ulasan',
+                'type' => 'boolean',
+                'default' => true,
+                'hint' => 'Dikirim H+1 setelah check-out hanya kepada tamu yang belum menulis ulasan.',
+            ],
+            'post_checkout_time' => [
+                'label' => 'Jam Kirim Email Pasca-Checkout (WITA)',
+                'type' => 'time',
+                'default' => '10:00',
+            ],
+            'admin_review_digest_enabled' => [
+                'label' => 'Ringkasan Ulasan Harian ke Admin',
+                'type' => 'boolean',
+                'default' => true,
+                'hint' => 'Menggabungkan ulasan baru dalam 1 email ringkasan harian, bukan per ulasan.',
+            ],
+            'admin_review_digest_time' => [
+                'label' => 'Jam Kirim Ringkasan Ulasan (WITA)',
+                'type' => 'time',
+                'default' => '18:00',
+            ],
+            'admin_late_payment_alert_enabled' => [
+                'label' => 'Peringatan Pembayaran Terlambat ke Admin',
+                'type' => 'boolean',
+                'default' => true,
+                'hint' => 'Kirim email ke admin jika pembayaran masuk setelah booking kedaluwarsa/dibatalkan.',
+            ],
+            'contact_auto_reply_enabled' => [
+                'label' => 'Balasan Otomatis Form Kontak',
+                'type' => 'boolean',
+                'default' => false,
+                'hint' => 'Disarankan nonaktif agar form kontak tidak disalahgunakan. Konfirmasi sudah tampil di layar.',
+            ],
         ],
         'seo' => [
             'meta_title' => ['label' => 'Meta Title', 'type' => 'string', 'public' => true],
@@ -78,8 +213,12 @@ class SettingsController extends Controller
 
         $fields = self::GROUPS[$group];
         $values = [];
+        $loyaltyDefaults = $group === 'loyalty' ? app(LoyaltyPointService::class)->getRules() : [];
         foreach ($fields as $key => $config) {
-            $values[$key] = Setting::get($group, $key, '');
+            $default = $group === 'loyalty' && array_key_exists($key, $loyaltyDefaults)
+                ? $loyaltyDefaults[$key]
+                : ($config['default'] ?? '');
+            $values[$key] = Setting::get($group, $key, $default);
         }
 
         $groupLabels = self::GROUP_LABELS;
@@ -120,9 +259,27 @@ class SettingsController extends Controller
         $fields = self::GROUPS[$group];
         $adminId = Auth::guard('admin')->id();
 
+        $updatedKeys = [];
         foreach ($fields as $key => $config) {
+            if (($config['type'] ?? 'string') === 'boolean') {
+                Setting::set(
+                    $group,
+                    $key,
+                    $request->boolean($key),
+                    $adminId,
+                    'boolean',
+                    $config['public'] ?? false
+                );
+                $updatedKeys[] = $key;
+                continue;
+            }
+
             if ($request->has($key)) {
-                $value = $request->input($key) ?? '';
+                $raw = $request->input($key);
+                $value = ($config['type'] ?? 'string') === 'integer'
+                    ? (int) ($raw ?? ($config['default'] ?? 0))
+                    : ($raw ?? '');
+
                 Setting::set(
                     $group,
                     $key,
@@ -131,6 +288,7 @@ class SettingsController extends Controller
                     $config['type'],
                     $config['public'] ?? false
                 );
+                $updatedKeys[] = $key;
 
                 // Keep legacy map_link key synchronized when admin updates map_url
                 if ($group === 'contact' && $key === 'map_url') {
@@ -146,6 +304,17 @@ class SettingsController extends Controller
                 return back()->withInput()->with('error', $e->getMessage());
             }
         }
+
+        AuditLog::record(
+            action: 'settings_updated',
+            actorType: 'admin',
+            actorId: $adminId,
+            subjectType: 'setting_group',
+            metadata: [
+                'group' => $group,
+                'updated_keys' => $updatedKeys,
+            ],
+        );
 
         return back()->with('success', 'Pengaturan berhasil disimpan.');
     }
@@ -167,12 +336,27 @@ class SettingsController extends Controller
         }
 
         $existingUploadPaths = HeroImage::parsePaths(Setting::get('general', 'hero_image'));
+
+        if ($request->boolean('remove_hero_image')) {
+            if ($existingUploadPaths) {
+                $this->deleteUploadedPaths($imageService, $existingUploadPaths);
+                Setting::set('general', 'hero_image', '', $adminId, 'string', true);
+            }
+            Setting::set('general', 'hero_source', 'none', $adminId, 'string', true);
+
+            return;
+        }
+
+        $requestedSource = $request->filled('hero_source') ? (string) $request->input('hero_source') : null;
         $newUploadPaths = null;
 
-        if ($request->hasFile('hero_image_file')) {
-            $newUploadPaths = $imageService->uploadWithVariants($request->file('hero_image_file'), 'settings');
-        } elseif ($request->filled('hero_image')) {
-            $newUploadPaths = HeroImage::parsePaths($request->input('hero_image'));
+        // Only process uploaded hero_image when the admin explicitly chose 'upload' (or did not specify hero_source)
+        if ($requestedSource === null || $requestedSource === 'upload') {
+            if ($request->hasFile('hero_image_file')) {
+                $newUploadPaths = $imageService->uploadWithVariants($request->file('hero_image_file'), 'settings');
+            } elseif ($request->filled('hero_image')) {
+                $newUploadPaths = HeroImage::parsePaths($request->input('hero_image'));
+            }
         }
 
         if ($newUploadPaths !== null) {
@@ -186,18 +370,8 @@ class SettingsController extends Controller
             return;
         }
 
-        if ($request->boolean('remove_hero_image')) {
-            if ($existingUploadPaths) {
-                $this->deleteUploadedPaths($imageService, $existingUploadPaths);
-                Setting::set('general', 'hero_image', '', $adminId, 'string', true);
-            }
-            Setting::set('general', 'hero_source', 'none', $adminId, 'string', true);
-
-            return;
-        }
-
-        if ($request->filled('hero_source')) {
-            $selectedSource = (string) $request->input('hero_source');
+        if ($requestedSource !== null) {
+            $selectedSource = $requestedSource;
 
             if ($selectedSource === 'upload' && ! $existingUploadPaths) {
                 throw new \InvalidArgumentException('Silakan unggah foto terlebih dahulu sebelum memilih sumber Unggah Foto Baru.');

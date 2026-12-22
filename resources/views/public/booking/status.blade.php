@@ -87,10 +87,10 @@
                             <div class="absolute left-2.5 top-1.5 w-3 h-3 rounded-full bg-primary-500 border-2 border-white shadow"></div>
                             <div>
                                 <p class="text-sm font-medium text-gray-900">
-                                    {{ ucfirst(str_replace('_', ' ', $history->new_status)) }}
+                                    {{ ucfirst(str_replace('_', ' ', (string) $history->to_status)) }}
                                 </p>
-                                @if($history->notes)
-                                    <p class="text-xs text-gray-600 mt-0.5">{{ $history->notes }}</p>
+                                @if($history->reason)
+                                    <p class="text-xs text-gray-600 mt-0.5">{{ $history->reason }}</p>
                                 @endif
                                 <p class="text-xs text-gray-400 mt-0.5">
                                     {{ $history->created_at->format('d M Y H:i') }} WITA

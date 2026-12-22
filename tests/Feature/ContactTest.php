@@ -43,8 +43,27 @@ class ContactTest extends TestCase
             'is_read' => false,
         ]);
 
+        // Auto-reply kontak nonaktif secara default untuk mencegah penyalahgunaan
+        Mail::assertNothingQueued();
+    }
+
+    public function test_public_contact_sends_auto_reply_when_enabled_in_settings()
+    {
+        Mail::fake();
+        \App\Models\Setting::set('email', 'contact_auto_reply_enabled', true, null, 'boolean');
+
+        $data = [
+            'name' => 'Jane Doe',
+            'email' => 'jane@example.com',
+            'phone' => '081234567891',
+            'subject' => 'Tanya Harga',
+            'message' => 'Halo, saya ingin bertanya tentang harga kamar.',
+        ];
+
+        $this->post(route('contact.store'), $data)->assertRedirect();
+
         Mail::assertQueued(ContactAutoReplyMail::class, function ($mail) {
-            return $mail->hasTo('john@example.com');
+            return $mail->hasTo('jane@example.com');
         });
     }
 

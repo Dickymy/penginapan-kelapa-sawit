@@ -76,8 +76,8 @@ Data property lain (harga, fasilitas lengkap, kebijakan) dikelola admin via pane
 | Config | File | Nilai Default |
 |---|---|---|
 | Hold booking | `config/booking.php` | 30 menit |
-| Check-in time | `config/booking.php` | 14:00 |
-| Check-out time | `config/booking.php` | 12:00 |
+| Check-in time | `config/booking.php` | Fleksibel (kosong di default) |
+| Check-out time | `config/booking.php` | 13:00 |
 | Latest arrival | `config/booking.php` | 23:30 |
 | Eligible loyalty sources | `config/booking.php` | website, whatsapp, walk_in |
 | Earn divisor | `config/loyalty.php` | Rp1.000 / poin |

@@ -163,17 +163,22 @@
 
     {{-- Save Access Link --}}
     @if($rawToken)
-    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-5" x-data="{ copied: false }">
+    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-5" x-data="{ copied: false, accessUrl: @js($accessUrl) }">
         <h2 class="text-sm font-bold text-gray-900 mb-1.5">Simpan Tautan Akses Booking</h2>
         <p class="text-xs text-gray-600 mb-4 leading-relaxed">Gunakan tautan di bawah untuk membuka detail pesanan Anda kapan saja tanpa login.</p>
 
         <div class="flex gap-2.5">
             <button type="button"
                     @click="
-                        navigator.clipboard.writeText('{{ $accessUrl }}');
-                        copied = true;
-                        setTimeout(() => copied = false, 2500);
-                        $dispatch('toast', { type: 'success', message: 'Tautan booking berhasil disalin' });
+                        window.pksCopyText(accessUrl).then((ok) => {
+                            if (ok) {
+                                copied = true;
+                                setTimeout(() => copied = false, 2500);
+                                $dispatch('toast', { type: 'success', message: 'Tautan booking berhasil disalin' });
+                            } else {
+                                $dispatch('toast', { type: 'error', message: 'Gagal menyalin otomatis. Silakan simpan halaman ini.' });
+                            }
+                        });
                     "
                     class="flex-1 min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold rounded-xl transition active:scale-[0.98] cursor-pointer"
                     :class="copied ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'">
@@ -195,7 +200,7 @@
         </div>
 
         <p class="text-xs text-gray-600 mt-3 leading-relaxed">
-            Tips: Anda juga dapat mengecek pesanan kapan saja lewat menu <strong>Booking Saya</strong> dengan kode booking dan nomor WhatsApp.
+            Anda juga dapat mengecek pesanan lewat menu <strong>Booking Saya</strong> dengan kode booking dan nomor WhatsApp.
         </p>
     </div>
     @endif

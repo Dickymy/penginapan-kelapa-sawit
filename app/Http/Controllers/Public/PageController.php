@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PolicyVersion;
 use App\Models\Room;
 use App\Models\Setting;
+use App\Support\StayTimes;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -36,7 +37,9 @@ class PageController extends Controller
         $policy = PolicyVersion::current()->first();
         $sections = $policy ? \App\Support\PolicyFormatter::parse($policy->content) : [];
         $whatsapp = Setting::get('contact', 'whatsapp', '');
+        $checkInTime = StayTimes::checkInTime();
+        $checkOutTime = StayTimes::checkOutTime();
 
-        return view('public.policy', compact('policy', 'sections', 'whatsapp'));
+        return view('public.policy', compact('policy', 'sections', 'whatsapp', 'checkInTime', 'checkOutTime'));
     }
 }

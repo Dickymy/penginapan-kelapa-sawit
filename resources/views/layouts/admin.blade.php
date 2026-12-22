@@ -69,11 +69,11 @@
                     </div>
                     <p class="text-xs text-gray-400">Panel Admin</p>
                 </div>
-                <button @click="sidebarOpen = false" class="p-1 text-gray-400 hover:text-gray-600">
+                <button @click="sidebarOpen = false" class="min-w-[44px] min-h-[44px] -mr-2 inline-flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 active:bg-gray-200 transition" aria-label="Tutup menu">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-6 text-sm">
+            <nav class="flex-1 overflow-y-auto px-3 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] space-y-6 text-sm overscroll-contain">
                 @include('layouts.partials.admin-nav', [
                     'unreadContactsCount' => $adminUnreadContactsCount,
                     'pendingChangesCount' => $adminPendingChangesCount,
@@ -85,11 +85,11 @@
         <div class="flex-1 flex flex-col md:overflow-hidden">
             {{-- Topbar --}}
             <header class="bg-white/80 backdrop-blur-md border-b border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)] px-4 py-3 flex items-center justify-between flex-shrink-0 sticky top-0 z-20 md:static">
-                <div class="flex items-center gap-3">
-                    <button @click="sidebarOpen = !sidebarOpen" class="md:hidden p-1.5 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button @click="sidebarOpen = !sidebarOpen" class="md:hidden min-w-[44px] min-h-[44px] -ml-2 inline-flex items-center justify-center text-gray-500 hover:text-gray-700 rounded-xl hover:bg-gray-100 active:bg-gray-200 transition shrink-0" aria-label="Buka menu">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
-                    <h2 class="text-sm font-semibold text-gray-700 hidden sm:block">{{ $topbarTitle }}</h2>
+                    <h2 class="text-sm font-semibold text-gray-700 truncate">{{ $topbarTitle }}</h2>
                 </div>
                 <div class="flex items-center gap-3">
                     {{-- Account dropdown --}}
@@ -111,9 +111,13 @@
                                 <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                                 Perubahan Booking
                             </a>
-                            <a href="{{ route('admin.settings.edit', 'general') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <a href="{{ route('admin.settings.edit', 'general') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                                 <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                 Pengaturan
+                            </a>
+                            <a href="{{ route('admin.security.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                                Keamanan Akun
                             </a>
                             <div class="border-t border-gray-100 my-1"></div>
                             <button type="button" @click="$dispatch('open-confirm', { id: 'admin-logout' })"
@@ -141,15 +145,15 @@
     </div>
 
     {{-- Mobile Bottom Navigation --}}
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-md border-t border-gray-100 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] md:hidden safe-area-bottom">
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-100 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] md:hidden pb-[max(0.25rem,env(safe-area-inset-bottom,0px))]">
         <div class="flex items-center justify-around h-14">
             <a href="{{ route('admin.dashboard') }}" class="flex flex-col items-center justify-center w-full h-full {{ request()->routeIs('admin.dashboard') ? 'text-primary-600' : 'text-gray-500' }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                <span class="text-[10px] mt-0.5">Beranda</span>
+                <span class="text-[11px] mt-0.5">Beranda</span>
             </a>
             <a href="{{ route('admin.bookings.index') }}" class="flex flex-col items-center justify-center w-full h-full {{ request()->routeIs('admin.bookings.*') ? 'text-primary-600' : 'text-gray-500' }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                <span class="text-[10px] mt-0.5">Reservasi</span>
+                <span class="text-[11px] mt-0.5">Reservasi</span>
             </a>
             {{-- Quick Add --}}
             <div x-data="{ open: false }" class="relative flex flex-col items-center justify-center w-full h-full">
@@ -157,7 +161,7 @@
                     <span class="w-9 h-9 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md -mt-3">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     </span>
-                    <span class="text-[10px] mt-0.5">Tambah</span>
+                    <span class="text-[11px] mt-0.5">Tambah</span>
                 </button>
                 {{-- Quick Add Menu --}}
                 <div x-show="open" x-cloak @click.away="open = false"
@@ -180,11 +184,11 @@
             </div>
             <a href="{{ route('admin.room-blocks.index') }}" class="flex flex-col items-center justify-center w-full h-full {{ request()->routeIs('admin.room-blocks.*') ? 'text-primary-600' : 'text-gray-500' }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
-                <span class="text-[10px] mt-0.5">Blokir</span>
+                <span class="text-[11px] mt-0.5">Blokir</span>
             </a>
             <button @click="sidebarOpen = true" class="flex flex-col items-center justify-center w-full h-full text-gray-500">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                <span class="text-[10px] mt-0.5">Menu</span>
+                <span class="text-[11px] mt-0.5">Menu</span>
             </button>
         </div>
     </nav>

@@ -40,16 +40,7 @@
                             <div class="text-xs text-gray-500">{{ $req->user->email }}</div>
                         </td>
                         <td class="px-4 py-3">
-                            @php
-                                $typeLabel = match($req->type) {
-                                    'reschedule' => 'Reschedule',
-                                    'room_change' => 'Ubah Kamar',
-                                    'guest_update' => 'Ubah Tamu',
-                                    'cancellation' => 'Pembatalan',
-                                    default => ucfirst(str_replace('_', ' ', $req->type))
-                                };
-                            @endphp
-                            <span class="font-medium text-gray-700 bg-gray-100 px-2.5 py-1 rounded-md text-xs border border-gray-200">{{ $typeLabel }}</span>
+                            <span class="font-medium text-gray-700 bg-gray-100 px-2.5 py-1 rounded-md text-xs border border-gray-200">{{ $req->typeLabel() }}</span>
                         </td>
                         <td class="px-4 py-3">
                             @if($req->price_difference > 0)
@@ -67,6 +58,8 @@
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Disetujui</span>
                             @elseif($req->status === 'rejected')
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Ditolak</span>
+                            @elseif($req->status === 'cancelled')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">Dibatalkan</span>
                             @else
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{{ ucfirst($req->status) }}</span>
                             @endif
@@ -104,6 +97,8 @@
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Disetujui</span>
                     @elseif($req->status === 'rejected')
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Ditolak</span>
+                    @elseif($req->status === 'cancelled')
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">Dibatalkan</span>
                     @else
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">{{ ucfirst($req->status) }}</span>
                     @endif
@@ -117,16 +112,7 @@
                 </div>
                 <div class="flex justify-between text-sm">
                     <span class="text-gray-500">Perubahan:</span>
-                    @php
-                        $typeLabel = match($req->type) {
-                            'reschedule' => 'Reschedule',
-                            'room_change' => 'Ubah Kamar',
-                            'guest_update' => 'Ubah Tamu',
-                            'cancellation' => 'Pembatalan',
-                            default => ucfirst(str_replace('_', ' ', $req->type))
-                        };
-                    @endphp
-                    <span class="font-medium text-gray-800">{{ $typeLabel }}</span>
+                    <span class="font-medium text-gray-800">{{ $req->typeLabel() }}</span>
                 </div>
                 <div class="flex justify-between text-sm">
                     <span class="text-gray-500">Selisih:</span>

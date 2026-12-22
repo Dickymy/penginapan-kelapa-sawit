@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
+use App\Support\SafeRedirect;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -62,7 +63,7 @@ class FortifyServiceProvider extends ServiceProvider
             return null;
         });
 
-        // Localized & branded auth emails (Bahasa Indonesia)
+        // Localized & branded auth emails (Bahasa Indonesia, unified layout + plain text)
         ResetPassword::toMailUsing(function (object $notifiable, string $token) {
             $url = url(route('password.reset', [
                 'token' => $token,
@@ -70,27 +71,56 @@ class FortifyServiceProvider extends ServiceProvider
             ], false));
 
             $expireMinutes = (int) config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60);
+            $userName = (string) ($notifiable->name ?? 'Tamu');
+            $dispatcher = app(\App\Services\EmailDispatcher::class);
 
-            return (new MailMessage)
-                ->subject('Atur Ulang Kata Sandi - Penginapan Kelapa Sawit')
-                ->view('mail.reset-password', [
-                    'userName' => $notifiable->name ?? 'Tamu',
+            $mail = (new MailMessage)
+                ->from((string) config('mail.from.address'), $dispatcher->fromName())
+                ->subject('Atur ulang kata sandi')
+                ->view(['mail.reset-password', 'mail.text.reset-password'], [
+                    'property' => \App\Support\MailContext::property(),
+                    'userName' => $userName,
+                    'firstName' => \App\Support\MailContext::firstName($userName),
                     'url' => $url,
                     'expireMinutes' => $expireMinutes,
+                    'preheader' => "Tautan atur ulang kata sandi berlaku {$expireMinutes} menit.",
                 ]);
+
+            if ($replyTo = $dispatcher->replyToAddress()) {
+                $mail->replyTo($replyTo, $dispatcher->fromName());
+            }
+
+            return $mail;
         });
 
         VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
-            return (new MailMessage)
-                ->subject('Verifikasi Email - Penginapan Kelapa Sawit')
-                ->view('mail.verify-email', [
-                    'userName' => $notifiable->name ?? 'Tamu',
+            $userName = (string) ($notifiable->name ?? 'Tamu');
+            $dispatcher = app(\App\Services\EmailDispatcher::class);
+
+            $mail = (new MailMessage)
+                ->from((string) config('mail.from.address'), $dispatcher->fromName())
+                ->subject('Verifikasi alamat email')
+                ->view(['mail.verify-email', 'mail.text.verify-email'], [
+                    'property' => \App\Support\MailContext::property(),
+                    'userName' => $userName,
+                    'firstName' => \App\Support\MailContext::firstName($userName),
                     'url' => $url,
+                    'preheader' => 'Konfirmasi alamat email Anda agar akun siap digunakan.',
                 ]);
+
+            if ($replyTo = $dispatcher->replyToAddress()) {
+                $mail->replyTo($replyTo, $dispatcher->fromName());
+            }
+
+            return $mail;
         });
 
         // Views
-        Fortify::loginView(fn () => view('auth.login'));
+        Fortify::loginView(function (Request $request) {
+            SafeRedirect::rememberIntended($request);
+
+            return view('auth.login');
+        });
         Fortify::registerView(fn () => view('auth.register'));
         Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));

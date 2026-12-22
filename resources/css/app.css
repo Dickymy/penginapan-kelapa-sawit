@@ -19,9 +19,44 @@ select:focus {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 12l4-4 4 4'/%3e%3c/svg%3e") !important;
 }
 
+/*
+ * Cegah auto-zoom iOS Safari / Android Chrome saat fokus ke kolom input.
+ * Browser mobile melakukan zoom otomatis bila font-size kolom < 16px.
+ * Aturan ini sengaja di luar @layer agar menang atas utilitas Tailwind (text-sm, text-xs, dll.)
+ * dan hanya berlaku di perangkat sentuh, sehingga tampilan desktop tidak berubah.
+ * Pinch-zoom manual tetap diizinkan (aksesibilitas) — viewport tidak dikunci.
+ */
+@media (hover: none) and (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='submit']):not([type='button']):not([type='reset']):not([type='image']):not([type='hidden']),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+}
+
+/* Roda berputar (spinner): animasi sendiri + layer GPU sendiri agar tetap berputar
+   saat browser sedang memuat halaman berikutnya, dan berputar dari titik tengah. */
+@keyframes pks-spin {
+    to { transform: rotate(360deg); }
+}
+svg.animate-spin,
+.animate-spin {
+    animation: pks-spin 0.8s linear infinite;
+    transform-origin: 50% 50%;
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 /* Safe area for mobile bottom navigation */
-.safe-area-bottom {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+@layer utilities {
+    .safe-area-bottom {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
 }
 
 /* Enable smooth scrolling across devices with accessibility fallback */
@@ -212,11 +247,6 @@ html, body {
     .eyebrow-rule {
         transform-origin: left center;
         animation: ruleDraw 0.52s var(--ease-editorial) both;
-    }
-
-    .member-stagger > * {
-        animation: editorialRise 0.45s var(--ease-editorial) both;
-        animation-delay: calc(var(--stagger, 0) * 55ms);
     }
 }
 
@@ -462,6 +492,13 @@ html, body {
     background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
     background-size: 200% 100%;
     animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer {
+        animation: none;
+        background: #e5e7eb;
+    }
 }
 
 /* Image Blur-up & Smooth Loading Utility */

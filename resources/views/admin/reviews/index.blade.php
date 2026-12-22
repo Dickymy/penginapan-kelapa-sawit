@@ -145,15 +145,15 @@
                             <div class="font-bold text-gray-900 mt-2 text-sm">{{ $review->title }}</div>
                         @endif
                         <div class="text-gray-700 mt-1 italic text-sm">"{{ $review->comment }}"</div>
-                        <div class="text-gray-400 text-[10px] mt-2">{{ $review->created_at->format('d M Y, H:i') }}</div>
+                        <div class="text-gray-400 text-xs mt-2">{{ $review->created_at->format('d M Y, H:i') }}</div>
                     </div>
                     <div class="flex-shrink-0">
                         @if($review->is_published)
-                            <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-800">
+                            <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
                                 Dipublikasikan
                             </span>
                         @else
-                            <span class="inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-medium text-yellow-800">
+                            <span class="inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800">
                                 Menunggu
                             </span>
                         @endif

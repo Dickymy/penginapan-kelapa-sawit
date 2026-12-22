@@ -14,10 +14,13 @@ class ReconcilePaymentsCommand extends Command
 
     public function handle(MidtransPaymentService $service): int
     {
-        $payments = Payment::where('status', PaymentStatus::Pending->value)
-            ->orWhere(function ($q) {
-                $q->where('status', PaymentStatus::Unpaid->value)
-                  ->where('created_at', '<', now()->subMinutes(10));
+        $payments = Payment::where(function ($q) {
+                $q->where('status', PaymentStatus::Pending->value)
+                  ->orWhere(function ($sub) {
+                      $sub->where('status', PaymentStatus::Unpaid->value)
+                          ->where('created_at', '<', now()->subMinutes(10))
+                          ->where('created_at', '>', now()->subHours(48));
+                  });
             })
             ->where(function ($q) {
                 $q->whereNull('last_status_checked_at')

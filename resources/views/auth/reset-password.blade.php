@@ -59,7 +59,7 @@
                 <img src="{{ asset('images/logo.webp') }}" alt="Logo Penginapan Kelapa Sawit" class="h-14 w-auto object-contain">
             </div>
             <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Atur Ulang Kata Sandi</h1>
-            <p class="text-sm text-gray-600 mt-1.5">Buat kata sandi baru yang kuat untuk mengamankan akun Anda.</p>
+            <p class="text-sm text-gray-600 mt-1.5">Masukkan kata sandi baru Anda.</p>
         </div>
 
         @if ($errors->any())
@@ -78,7 +78,8 @@
                       return this.password.length >= 8 && /[A-Z]/.test(this.password) && /[a-z]/.test(this.password) && /[0-9]/.test(this.password);
                   }
               }"
-              @submit="if(!isMatch || !isComplete) { $event.preventDefault(); return; } submitting = true">
+              @submit="if(!isMatch || !isComplete) { $event.preventDefault(); return; } submitting = true"
+              @pageshow.window="submitting = false">
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
 
@@ -86,16 +87,15 @@
                 <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
                 <input type="email" name="email" id="email" value="{{ $normalizedEmail }}" required readonly
                        class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 bg-gray-50 text-gray-600 cursor-not-allowed">
-                <p class="text-xs text-gray-500 mt-1">Email tidak dapat diubah</p>
                 <x-form-error field="email" />
             </div>
 
             <div>
-                <x-password-input name="password" label="Kata Sandi Baru" :required="true" :show-hints="true" autocomplete="new-password" x-model="password" />
+                <x-password-input name="password" label="Kata Sandi Baru" placeholder="Minimal 8 karakter" :required="true" :show-hints="true" autocomplete="new-password" x-model="password" />
             </div>
 
             <div>
-                <x-password-input name="password_confirmation" label="Konfirmasi Kata Sandi Baru" :required="true" autocomplete="new-password" x-model="passwordConfirmation" />
+                <x-password-input name="password_confirmation" label="Konfirmasi Kata Sandi Baru" placeholder="Ulangi kata sandi baru" :required="true" autocomplete="new-password" x-model="passwordConfirmation" />
 
                 {{-- Realtime Feedback --}}
                 <div x-show="passwordConfirmation.length > 0" x-cloak class="mt-2 flex items-center gap-1.5 text-sm transition-all duration-300">

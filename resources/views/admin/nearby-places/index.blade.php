@@ -11,9 +11,9 @@
     viewMode: 'grid',
     zoomImage: null,
     zoomTitle: '',
-    matches(name, category, isActive) {
+    matches(name, category, isActive, distance = '') {
         const q = this.searchQuery.toLowerCase().trim();
-        const matchesQuery = !q || (name && name.toLowerCase().includes(q)) || (category && category.toLowerCase().includes(q));
+        const matchesQuery = !q || (name && name.toLowerCase().includes(q)) || (category && category.toLowerCase().includes(q)) || (distance && distance.toLowerCase().includes(q));
         const matchesCat = !this.selectedCategory || category === this.selectedCategory;
         const matchesStat = !this.selectedStatus || (this.selectedStatus === 'active' ? isActive : !isActive);
         return matchesQuery && matchesCat && matchesStat;
@@ -187,7 +187,7 @@
         {{-- 1. GRID VIEW --}}
         <div x-show="viewMode === 'grid'" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             @foreach($places as $place)
-                <div x-show="matches('{{ addslashes($place->name) }}', '{{ addslashes($place->category) }}', {{ $place->is_active ? 'true' : 'false' }})"
+                <div x-show="matches(@js($place->name), @js($place->category), {{ $place->is_active ? 'true' : 'false' }}, @js((string) ($place->distance ?? '')))"
                      class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-gray-200 transition-all duration-200 overflow-hidden flex flex-col group">
                     
                     {{-- Image Container with Zoom Trigger --}}
@@ -196,7 +196,7 @@
                             <img src="{{ $place->image_url }}" alt="{{ $place->name }}" 
                                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                             {{-- Click to zoom overlay --}}
-                            <button type="button" @click="zoomImage = '{{ $place->image_url }}'; zoomTitle = '{{ addslashes($place->name) }}'" 
+                            <button type="button" @click="zoomImage = @js($place->image_url); zoomTitle = @js($place->name)" 
                                     class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
                                     title="Klik untuk perbesar foto">
                                 <div class="bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-lg">
@@ -221,11 +221,11 @@
                         {{-- Status Badge --}}
                         <div class="absolute top-2.5 right-2.5">
                             @if($place->is_active)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/90 backdrop-blur-md text-white shadow-sm">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-green-500/90 backdrop-blur-md text-white shadow-sm">
                                     Aktif
                                 </span>
                             @else
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-600/90 backdrop-blur-md text-white shadow-sm">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-600/90 backdrop-blur-md text-white shadow-sm">
                                     Nonaktif
                                 </span>
                             @endif
@@ -233,7 +233,7 @@
 
                         {{-- Sort Order Badge --}}
                         <div class="absolute bottom-2.5 left-2.5">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-black/60 backdrop-blur-md text-white">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-black/60 backdrop-blur-md text-white">
                                 Urutan: #{{ $place->sort_order }}
                             </span>
                         </div>
@@ -309,7 +309,7 @@
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @foreach($places as $place)
-                            <tr x-show="matches('{{ addslashes($place->name) }}', '{{ addslashes($place->category) }}', {{ $place->is_active ? 'true' : 'false' }})"
+                            <tr x-show="matches(@js($place->name), @js($place->category), {{ $place->is_active ? 'true' : 'false' }}, @js((string) ($place->distance ?? '')))"
                                 class="hover:bg-gray-50/60 transition">
                                 <td class="px-5 py-4 whitespace-nowrap text-sm font-semibold text-gray-400">
                                     #{{ $place->sort_order }}
@@ -317,7 +317,7 @@
                                 <td class="px-5 py-4">
                                     <div class="flex items-center">
                                         <div class="flex-shrink-0 h-12 w-12 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 relative group/img cursor-pointer"
-                                             @click="zoomImage = '{{ $place->image ? $place->image_url : '' }}'; zoomTitle = '{{ addslashes($place->name) }}'">
+                                             @click="zoomImage = @js($place->image ? $place->image_url : ''); zoomTitle = @js($place->name)">
                                             @if($place->image)
                                                 <img class="h-12 w-12 object-cover" src="{{ $place->image_url }}" alt="">
                                                 <div class="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 transition flex items-center justify-center text-white">

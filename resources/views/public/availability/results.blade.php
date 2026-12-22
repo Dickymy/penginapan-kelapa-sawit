@@ -128,7 +128,7 @@
                     @endif
                 </div>
                 <p class="text-sm text-amber-900 mt-1 leading-relaxed">
-                    Jumlah tamu melebihi kapasitas standar kamar kami. Semua kamar yang tersedia di bawah ini tetap dapat Anda pesan — silakan tambahkan layanan <strong>Extra Bed (Kasur Ekstra)</strong> di halaman pemesanan agar tetap nyaman.
+                    Jumlah tamu melebihi kapasitas standar kamar kami. Semua kamar yang tersedia di bawah ini tetap dapat Anda pesan. Tambahkan layanan <strong>Extra Bed</strong> di halaman pemesanan bila diperlukan.
                 </p>
             </div>
         </div>
@@ -271,7 +271,7 @@
                                                 <span class="text-amber-800 font-semibold">({{ $extraBedAddon->formatted_price }})</span>
                                             @endif
                                             <span class="text-amber-800">
-                                                &mdash; Kapasitas standar {{ $item['room_type']->capacity }} tamu (selisih +{{ $extraGuests }} tamu). Anda dapat menambahkan <strong>Extra Bed</strong> di halaman pemesanan.
+                                                Kapasitas standar {{ $item['room_type']->capacity }} tamu (+{{ $extraGuests }} tamu). Tambahkan <strong>Extra Bed</strong> di halaman pemesanan.
                                             </span>
                                         </div>
                                     </div>

@@ -164,19 +164,19 @@
                 </div>
                 <div class="flex flex-col items-end gap-1 shrink-0">
                     @if($promo->is_active && now()->between($promo->starts_at, $promo->ends_at))
-                        <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-green-100 text-green-700">Aktif</span>
+                        <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-700">Aktif</span>
                     @elseif($promo->is_active && now()->lt($promo->starts_at))
-                        <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-blue-100 text-blue-700">Dijadwalkan</span>
+                        <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">Dijadwalkan</span>
                     @elseif(now()->gt($promo->ends_at))
-                        <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-red-100 text-red-700">Berakhir</span>
+                        <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-700">Berakhir</span>
                     @else
-                        <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 text-gray-500">Nonaktif</span>
+                        <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-gray-100 text-gray-500">Nonaktif</span>
                     @endif
 
                     @if($promo->show_in_listing)
-                        <span class="inline-flex px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-700 border border-blue-100">Tampil di Checkout</span>
+                        <span class="inline-flex px-1.5 py-0.5 text-xs font-medium rounded bg-blue-50 text-blue-700 border border-blue-100">Tampil di Checkout</span>
                     @else
-                        <span class="inline-flex px-1.5 py-0.5 text-[10px] font-medium rounded bg-amber-50 text-amber-700 border border-amber-200">Manual Saja</span>
+                        <span class="inline-flex px-1.5 py-0.5 text-xs font-medium rounded bg-amber-50 text-amber-700 border border-amber-200">Manual Saja</span>
                     @endif
                 </div>
             </div>

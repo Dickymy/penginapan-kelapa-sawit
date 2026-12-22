@@ -71,15 +71,9 @@ class PromotionService
     public function reserveForBooking(Promotion $promo, Booking $booking, ?User $user = null): void
     {
         DB::transaction(function () use ($promo, $booking, $user) {
-            $promo = Promotion::where('id', $promo->id)->lockForUpdate()->first();
+            $promo = Promotion::where('id', $promo->id)->lockForUpdate()->firstOrFail();
 
-            if ($promo->usage_quota !== null) {
-                $usedCount = PromotionUsage::where('promotion_id', $promo->id)
-                    ->whereIn('status', [PromotionUsageStatus::Reserved->value, PromotionUsageStatus::Consumed->value])->count();
-                if ($usedCount >= $promo->usage_quota) {
-                    throw new \RuntimeException('Kuota promo habis.');
-                }
-            }
+            $this->assertPromoAvailableInsideLock($promo, $user);
 
             PromotionUsage::create([
                 'promotion_id' => $promo->id,
@@ -95,15 +89,9 @@ class PromotionService
     public function consumeImmediatelyForBooking(Promotion $promo, Booking $booking, ?User $user = null): void
     {
         DB::transaction(function () use ($promo, $booking, $user) {
-            $promo = Promotion::where('id', $promo->id)->lockForUpdate()->first();
+            $promo = Promotion::where('id', $promo->id)->lockForUpdate()->firstOrFail();
 
-            if ($promo->usage_quota !== null) {
-                $usedCount = PromotionUsage::where('promotion_id', $promo->id)
-                    ->whereIn('status', [PromotionUsageStatus::Reserved->value, PromotionUsageStatus::Consumed->value])->count();
-                if ($usedCount >= $promo->usage_quota) {
-                    throw new \RuntimeException('Kuota promo habis.');
-                }
-            }
+            $this->assertPromoAvailableInsideLock($promo, $user);
 
             PromotionUsage::create([
                 'promotion_id' => $promo->id,
@@ -117,6 +105,36 @@ class PromotionService
         });
     }
 
+    private function assertPromoAvailableInsideLock(Promotion $promo, ?User $user): void
+    {
+        if (! $promo->is_active) {
+            throw new \RuntimeException('Promo tidak aktif.');
+        }
+
+        if (now()->lt($promo->starts_at) || now()->gt($promo->ends_at)) {
+            throw new \RuntimeException('Promo di luar masa berlaku.');
+        }
+
+        if ($promo->usage_quota !== null) {
+            $usedCount = PromotionUsage::where('promotion_id', $promo->id)
+                ->whereIn('status', [PromotionUsageStatus::Reserved->value, PromotionUsageStatus::Consumed->value])
+                ->count();
+            if ($usedCount >= $promo->usage_quota) {
+                throw new \RuntimeException('Kuota promo habis.');
+            }
+        }
+
+        if ($user && $promo->max_usage_per_user !== null) {
+            $userUsed = PromotionUsage::where('promotion_id', $promo->id)
+                ->where('user_id', $user->id)
+                ->whereIn('status', [PromotionUsageStatus::Reserved->value, PromotionUsageStatus::Consumed->value])
+                ->count();
+            if ($userUsed >= $promo->max_usage_per_user) {
+                throw new \RuntimeException('Anda sudah menggunakan promo ini.');
+            }
+        }
+    }
+
     public function consumeForBooking(Booking $booking): void
     {
         PromotionUsage::where('booking_id', $booking->id)
@@ -127,10 +145,14 @@ class PromotionService
             ]);
     }
 
-    public function releaseForBooking(Booking $booking): void
+    public function releaseForBooking(Booking $booking, bool $includeConsumed = false): void
     {
+        $statuses = $includeConsumed
+            ? [PromotionUsageStatus::Reserved->value, PromotionUsageStatus::Consumed->value]
+            : [PromotionUsageStatus::Reserved->value];
+
         PromotionUsage::where('booking_id', $booking->id)
-            ->where('status', PromotionUsageStatus::Reserved->value)
+            ->whereIn('status', $statuses)
             ->update([
                 'status' => PromotionUsageStatus::Released->value,
                 'released_at' => now(),

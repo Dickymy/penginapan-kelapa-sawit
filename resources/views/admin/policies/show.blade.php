@@ -45,7 +45,7 @@
         <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
                 <svg class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                Tampilan Rapi (Otomatis Diformat)
+                Pratinjau Tampilan
             </h2>
 
             @if(count($sections) > 0)
@@ -57,7 +57,7 @@
                                 <span class="w-2 h-2 rounded-full bg-primary-600"></span>
                                 {{ $sec['title'] }}
                             </h3>
-                            <span class="text-[10px] font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full">
+                            <span class="text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full">
                                 {{ $sec['badge'] }}
                             </span>
                         </div>
@@ -65,7 +65,7 @@
                             @foreach($sec['items'] as $item)
                                 @if($item['type'] === 'numbered')
                                     <div class="flex items-start gap-2.5 p-2 rounded-lg {{ $item['is_warning'] ? 'bg-amber-50 text-amber-950 font-medium' : 'text-gray-700' }}">
-                                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 {{ $item['is_warning'] ? 'bg-amber-600 text-white' : 'bg-primary-600 text-white' }}">
+                                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 {{ $item['is_warning'] ? 'bg-amber-600 text-white' : 'bg-primary-600 text-white' }}">
                                             {{ $item['number'] }}
                                         </span>
                                         <span class="leading-relaxed">{{ $item['text'] }}</span>
@@ -102,7 +102,7 @@
                     <dd class="mt-1">
                         @if($policy->is_current)
                             <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-green-100 text-green-800">
-                                &check; Sedang Tayang di Publik
+                                Sedang Tayang di Publik
                             </span>
                         @else
                             <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-600">
@@ -147,9 +147,9 @@
 
         {{-- Raw Textarea View --}}
         <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
-            <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center justify-between gap-2 mb-2">
                 <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Teks Asli Input</h3>
-                <a href="{{ route('admin.policies.edit', $policy) }}" class="text-xs text-primary-600 hover:underline font-semibold">Edit Teks &rarr;</a>
+                <a href="{{ route('admin.policies.edit', $policy) }}" class="text-xs text-primary-600 hover:underline font-semibold shrink-0 whitespace-nowrap">Edit Teks &rarr;</a>
             </div>
             <pre class="bg-gray-50 rounded-lg p-3 text-xs text-gray-700 font-mono whitespace-pre-wrap max-h-60 overflow-y-auto custom-scrollbar border border-gray-100">{{ $policy->content }}</pre>
         </div>

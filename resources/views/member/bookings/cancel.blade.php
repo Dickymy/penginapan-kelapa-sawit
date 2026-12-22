@@ -3,11 +3,10 @@
 @section('title', 'Batalkan Booking - Penginapan Kelapa Sawit')
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-6 pb-8">
+<div class="max-w-2xl space-y-5">
     <x-page-header
         variant="member"
-        eyebrow="Pembatalan Reservasi"
-        title="Pengajuan Pembatalan Booking"
+        title="Ajukan Pembatalan"
         :subtitle="'Kode Booking: ' . $booking->booking_code"
         :breadcrumbs="[
             ['label' => 'Booking Saya', 'url' => route('member.bookings.index')],
@@ -16,103 +15,116 @@
         ]"
     />
 
-    @if(session('error'))
-        <div class="mb-6 bg-red-50 border border-red-200 rounded-xl p-4 flex items-start">
-            <div class="flex-shrink-0">
-                <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-                </svg>
+    {{-- Refund Preview --}}
+    <x-member-section title="Rincian Pengembalian Dana (Refund)">
+        <div class="p-4 sm:p-5 space-y-3 text-sm">
+            <div class="flex justify-between gap-3">
+                <span class="text-gray-600">Total pembayaran asli</span>
+                <span class="font-medium text-gray-900 tabular-nums">Rp{{ number_format($booking->total_amount, 0, ',', '.') }}</span>
             </div>
-            <div class="ml-3">
-                <p class="text-sm font-medium text-red-800">{{ session('error') }}</p>
-            </div>
-        </div>
-    @endif
 
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-8">
-        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50">
-            <h2 class="font-semibold text-gray-900">Rincian Pengembalian Dana (Refund)</h2>
-        </div>
-        <div class="px-5 sm:px-6 py-5 space-y-4">
-            <div class="flex justify-between text-sm">
-                <span class="text-gray-600">Total Pembayaran Asli</span>
-                <span class="text-gray-900">Rp{{ number_format($booking->total_amount, 0, ',', '.') }}</span>
-            </div>
             @if($preview['points_to_return'])
-                <div class="flex justify-between text-sm">
-                    <span class="text-gray-600">Poin Loyalitas yang Digunakan</span>
-                    <span class="text-amber-600 font-medium">Akan dikembalikan</span>
+                <div class="flex justify-between gap-3">
+                    <span class="text-gray-600">Poin yang digunakan</span>
+                    <span class="text-primary-700 font-medium">Akan dikembalikan</span>
                 </div>
             @endif
+
             @if($preview['penalty_applied'])
-                <div class="pt-2 flex justify-between text-sm text-red-600 font-medium">
-                    <span>Penalti Pembatalan H-1 / H-2 (50%)</span>
-                    <span>- Rp{{ number_format($booking->total_amount * 0.5, 0, ',', '.') }}</span>
+                <div class="flex justify-between gap-3 text-red-600 font-medium">
+                    <span>Penalti pembatalan H-1 / H-2 (50%)</span>
+                    <span class="tabular-nums shrink-0">&minus;Rp{{ number_format($booking->total_amount - (int) $preview['refundable_amount'], 0, ',', '.') }}</span>
                 </div>
             @endif
-            <div class="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">
-                <span class="font-bold text-gray-900">Dana yang Akan Dikembalikan</span>
-                <span class="font-bold text-xl text-primary-600">Rp{{ number_format($preview['refundable_amount'], 0, ',', '.') }}</span>
+
+            <div class="pt-3 border-t border-gray-100 flex items-baseline justify-between gap-3">
+                <span class="font-semibold text-gray-900">Dana yang dikembalikan</span>
+                <span class="font-display text-lg font-semibold text-primary-700 tabular-nums">Rp{{ number_format($preview['refundable_amount'], 0, ',', '.') }}</span>
             </div>
-            
+
             @if($preview['penalty_applied'])
-                <div class="bg-red-50 text-red-800 text-sm p-4 rounded-xl mt-4 flex items-start gap-3">
-                    <svg class="w-5 h-5 text-red-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                    <p>Karena Anda membatalkan pesanan terlalu dekat dengan tanggal check-in (H-1 atau H-2), maka <strong>pengembalian dana Anda dipotong 50%</strong>. Namun, poin loyalitas Anda akan tetap dikembalikan 100%.</p>
+                <div class="bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm p-3.5 rounded-lg leading-relaxed">
+                    Karena pembatalan diajukan dekat dengan tanggal check-in (H-1 atau H-2), pengembalian dana dipotong 50%. Poin loyalitas Anda tetap dikembalikan penuh.
                 </div>
             @else
-                <div class="bg-blue-50 text-blue-800 text-sm p-4 rounded-xl mt-4 flex items-start gap-3">
-                    <svg class="w-5 h-5 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    <p>Pengajuan pembatalan Anda akan direview oleh admin. Jika disetujui, dana akan dikembalikan penuh (100%) ke rekening bank Anda.</p>
+                <div class="bg-sand-50 border border-sand-200/80 text-gray-700 text-xs sm:text-sm p-3.5 rounded-lg leading-relaxed">
+                    Pengajuan pembatalan akan ditinjau oleh admin. Setelah disetujui, dana dikembalikan penuh (100%) ke rekening bank Anda.
                 </div>
             @endif
         </div>
-    </div>
+    </x-member-section>
 
+    {{-- Bank Details & Reason Form --}}
     <form action="{{ route('member.booking-cancellations.store', $booking) }}" method="POST" id="cancelForm">
         @csrf
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50">
-                <h2 class="font-semibold text-gray-900">Formulir Rekening Bank & Alasan Pembatalan</h2>
+        <x-member-section title="Rekening Tujuan & Alasan">
+            <div class="p-4 sm:p-5 space-y-4">
+                <div>
+                    <label for="cancel-bank-name" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        Nama Bank <span class="text-red-500">*</span>
+                    </label>
+                    <input id="cancel-bank-name" type="text" name="bank_name" required
+                           placeholder="Misal: BRI, BCA, Mandiri, atau BPD Kaltimtara"
+                           value="{{ old('bank_name') }}"
+                           class="block w-full min-h-[44px] rounded-lg border-gray-300 text-sm px-3.5 py-2.5 focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('bank_name') border-red-400 @enderror">
+                    <x-form-error field="bank_name" />
+                </div>
+
+                <div>
+                    <label for="cancel-account-number" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        Nomor Rekening <span class="text-red-500">*</span>
+                    </label>
+                    <input id="cancel-account-number" type="text" name="account_number" inputmode="numeric" required
+                           placeholder="Masukkan nomor rekening tujuan refund"
+                           value="{{ old('account_number') }}"
+                           class="block w-full min-h-[44px] rounded-lg border-gray-300 text-sm px-3.5 py-2.5 focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('account_number') border-red-400 @enderror">
+                    <x-form-error field="account_number" />
+                </div>
+
+                <div>
+                    <label for="cancel-account-name" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        Atas Nama (Pemilik Rekening) <span class="text-red-500">*</span>
+                    </label>
+                    <input id="cancel-account-name" type="text" name="account_name" required
+                           placeholder="Nama sesuai buku tabungan"
+                           value="{{ old('account_name') }}"
+                           class="block w-full min-h-[44px] rounded-lg border-gray-300 text-sm px-3.5 py-2.5 focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('account_name') border-red-400 @enderror">
+                    <x-form-error field="account_name" />
+                </div>
+
+                <div>
+                    <label for="cancel-reason" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        Alasan Pembatalan <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="cancel-reason" name="reason" rows="4" required
+                              placeholder="Tulis alasan singkat pembatalan Anda"
+                              class="block w-full rounded-lg border-gray-300 text-sm px-3.5 py-2.5 focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('reason') border-red-400 @enderror">{{ old('reason') }}</textarea>
+                    <x-form-error field="reason" />
+                </div>
             </div>
-            <div class="px-5 sm:px-6 py-6 space-y-5">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Bank <span class="text-red-500">*</span></label>
-                    <input type="text" name="bank_name" required placeholder="Contoh: BCA, BNI, Mandiri, BRI" class="w-full rounded-xl border-gray-300 focus:border-primary-500 focus:ring-primary-500 @error('bank_name') border-red-500 @enderror" value="{{ old('bank_name') }}">
-                    @error('bank_name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Nomor Rekening <span class="text-red-500">*</span></label>
-                    <input type="text" name="account_number" required placeholder="Masukkan nomor rekening tujuan" class="w-full rounded-xl border-gray-300 focus:border-primary-500 focus:ring-primary-500 @error('account_number') border-red-500 @enderror" value="{{ old('account_number') }}">
-                    @error('account_number')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Atas Nama (Pemilik Rekening) <span class="text-red-500">*</span></label>
-                    <input type="text" name="account_name" required placeholder="Nama sesuai pada buku tabungan" class="w-full rounded-xl border-gray-300 focus:border-primary-500 focus:ring-primary-500 @error('account_name') border-red-500 @enderror" value="{{ old('account_name') }}">
-                    @error('account_name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Alasan Pembatalan <span class="text-red-500">*</span></label>
-                    <textarea name="reason" rows="4" required placeholder="Beritahu kami mengapa Anda ingin membatalkan booking ini..." class="w-full rounded-xl border-gray-300 focus:border-primary-500 focus:ring-primary-500 @error('reason') border-red-500 @enderror">{{ old('reason') }}</textarea>
-                    @error('reason')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                </div>
-            </div>
-            <div x-data class="px-5 sm:px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end">
-                <button type="button" @click="$dispatch('open-confirm', { id: 'confirm-cancel' })" class="inline-flex items-center px-6 py-3 border border-transparent shadow-sm text-sm font-medium rounded-xl text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors">
+
+            <div x-data class="px-4 py-3.5 sm:px-5 bg-gray-50/70 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <a href="{{ route('member.bookings.show', $booking) }}"
+                   class="min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 bg-white text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition">
+                    Kembali
+                </a>
+                <button type="button"
+                        @click="const f = document.getElementById('cancelForm'); if (f && f.reportValidity()) { $dispatch('open-confirm', { id: 'confirm-cancel' }); }"
+                        class="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-lg text-white bg-red-600 hover:bg-red-700 active:scale-[0.98] transition">
                     Kirim Pengajuan Pembatalan
                 </button>
-                
-                <x-confirm-modal 
+
+                <x-confirm-modal
                     id="confirm-cancel"
-                    title="Batalkan Booking" 
-                    message="Apakah Anda yakin ingin membatalkan pesanan ini? Pengajuan pembatalan yang sudah dikirim tidak dapat ditarik kembali."
-                    confirm-text="Ya, Batalkan"
-                    cancel-text="Batal"
+                    title="Ajukan Pembatalan?"
+                    message="Pengajuan pembatalan akan ditinjau oleh admin. Anda masih dapat membatalkan pengajuan ini selama statusnya masih diproses."
+                    confirm-text="Ya, Kirim Pengajuan"
+                    cancel-text="Kembali"
                     variant="danger"
                     form-id="cancelForm"
                 />
             </div>
-        </div>
+        </x-member-section>
     </form>
 </div>
 @endsection

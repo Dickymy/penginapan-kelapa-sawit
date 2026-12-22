@@ -50,16 +50,20 @@ class CalendarController extends Controller
                 ];
             });
 
-        // Get active overlapping bookings (exclude already-expired pending_payment)
+        // Get active & historical overlapping bookings (exclude already-expired pending_payment)
         $bookings = Booking::with('room.roomType')
             ->where(function ($q) {
                 $q->whereIn('status', [
                     BookingStatus::Confirmed->value,
                     BookingStatus::CheckedIn->value,
                     BookingStatus::CheckedOut->value,
+                    BookingStatus::Completed->value,
                 ])->orWhere(function ($sub) {
                     $sub->where('status', BookingStatus::PendingPayment->value)
-                        ->where('payment_expires_at', '>', now());
+                        ->where(function ($exp) {
+                            $exp->whereNull('payment_expires_at')
+                                ->orWhere('payment_expires_at', '>', now());
+                        });
                 });
             })
             ->where(function ($query) use ($startDateStr, $endDateStr) {

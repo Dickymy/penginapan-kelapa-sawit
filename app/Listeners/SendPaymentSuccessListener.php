@@ -4,57 +4,28 @@ namespace App\Listeners;
 
 use App\Events\PaymentConfirmed;
 use App\Mail\PaymentSuccessMail;
-use App\Models\Booking;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
+use App\Services\EmailDispatcher;
 
-class SendPaymentSuccessListener implements ShouldQueue
+class SendPaymentSuccessListener
 {
-    /**
-     * Handle the event.
-     */
+    public function __construct(
+        private EmailDispatcher $emailDispatcher,
+    ) {}
+
     public function handle(PaymentConfirmed $event): void
     {
         $booking = $event->booking;
 
-        if (empty($booking->guest_email)) {
+        if (empty($booking->guest_email) || $booking->payment_email_sent_at !== null) {
             return;
         }
 
-        // Idempotency check
-        if ($booking->payment_email_sent_at !== null) {
-            return;
-        }
-
-        $sendMail = function () use ($booking) {
-            try {
-                $freshBooking = Booking::find($booking->id);
-                if (!$freshBooking || $freshBooking->payment_email_sent_at !== null) {
-                    return;
-                }
-
-                Mail::to($freshBooking->guest_email)->send(new PaymentSuccessMail($freshBooking));
-                
-                $freshBooking->update([
-                    'payment_email_sent_at' => now(),
-                ]);
-            } catch (\Throwable $e) {
-                Log::error('Gagal mengirim email sukses pembayaran: ' . $e->getMessage(), [
-                    'booking_id' => $booking->id,
-                ]);
-
-                if (config('queue.default') !== 'sync') {
-                    throw $e;
-                }
-            }
-        };
-
-        if (config('queue.default') === 'sync' && !app()->runningUnitTests()) {
-            dispatch($sendMail)->afterResponse();
-        } else {
-            $sendMail();
-        }
+        $this->emailDispatcher->sendOnce(
+            type: 'payment_success',
+            recipient: $booking->guest_email,
+            mailable: new PaymentSuccessMail($booking),
+            dedupeKey: "payment_success:booking:{$booking->id}",
+            booking: $booking,
+        );
     }
 }

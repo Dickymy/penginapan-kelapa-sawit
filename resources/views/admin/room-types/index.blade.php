@@ -95,9 +95,9 @@
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-semibold text-gray-800">{{ $type->name }}</p>
                         @if($type->is_active)
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-green-100 text-green-700">Aktif</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Aktif</span>
                         @else
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600">Nonaktif</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Nonaktif</span>
                         @endif
                     </div>
                     <p class="text-xs text-gray-500 mt-0.5">{{ $type->capacity }} tamu · {{ $type->rooms_count }} kamar · {{ $type->bed_count }} {{ $type->bed_type ?? 'bed' }}</p>

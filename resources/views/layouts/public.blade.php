@@ -6,7 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         $defaultSeoTitle = \App\Models\Setting::get('seo', 'meta_title', '') ?: 'Penginapan Kelapa Sawit — Penginapan di Kota Bangun II';
-        $defaultSeoDescription = \App\Models\Setting::get('seo', 'meta_description', '') ?: 'Penginapan Kelapa Sawit — Penginapan bersih, nyaman, dan terjangkau di Kota Bangun II, Kutai Kartanegara. Fasilitas lengkap dengan reservasi online mudah.';
+        $defaultSeoDescription = \App\Models\Setting::get('seo', 'meta_description', '') ?: 'Penginapan Kelapa Sawit — penginapan satu lantai yang bersih dan tenang di Gunung Kelambu, SP 2, Kota Bangun II. Pesan kamar langsung tanpa perlu akun.';
+        $tokoHargaUrl = \App\Support\TokoHargaUrl::url();
     @endphp
     <title>@yield('title', $defaultSeoTitle)</title>
     @yield('meta')
@@ -168,7 +169,7 @@
                     </a>
                     <a href="{{ route('rooms.index') }}" @if(request()->routeIs('rooms.*')) aria-current="page" @endif
                        class="flex items-center gap-1.5 px-3 py-2 rounded-lg transition border-b-2 {{ request()->routeIs('rooms.*') ? 'border-primary-600 text-primary-700 bg-primary-50' : 'border-transparent text-gray-700 hover:text-primary-700 hover:bg-gray-50' }}">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                         Kamar
                     </a>
                     <a href="{{ route('gallery') }}" @if(request()->routeIs('gallery')) aria-current="page" @endif
@@ -176,6 +177,13 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         Galeri
                     </a>
+                    @if($tokoHargaUrl !== '')
+                    <a href="{{ $tokoHargaUrl }}" target="_blank" rel="noopener noreferrer"
+                       class="flex items-center gap-1.5 px-3 py-2 rounded-lg transition border-b-2 border-transparent text-gray-700 hover:text-primary-700 hover:bg-gray-50 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                        <span>Cek Harga</span>
+                    </a>
+                    @endif
                     @guest
                     <a href="{{ route('booking.my') }}" @if(request()->routeIs('booking.my') || request()->routeIs('booking.verify*') || request()->routeIs('booking.guest.detail')) aria-current="page" @endif
                        class="flex items-center gap-1.5 px-3 py-2 rounded-lg transition border-b-2 {{ request()->routeIs('booking.my') || request()->routeIs('booking.verify*') || request()->routeIs('booking.guest.detail') ? 'border-primary-600 text-primary-700 bg-primary-50' : 'border-transparent text-gray-700 hover:text-primary-700 hover:bg-gray-50' }}">
@@ -188,10 +196,12 @@
                     @php
                         $isLainnyaActive = request()->routeIs('nearby-places') || request()->routeIs('faq') || request()->routeIs('location') || request()->routeIs('contact.*') || request()->routeIs('about') || request()->routeIs('policy');
                     @endphp
-                    <div x-data="{ dropdownOpen: false, closeTimeout: null }" 
-                         class="relative h-full flex items-center" 
-                         @mouseenter="clearTimeout(closeTimeout); dropdownOpen = true" 
-                         @mouseleave="closeTimeout = setTimeout(() => dropdownOpen = false, 200)">
+                    <div x-data="{ dropdownOpen: false, closeTimeout: null }"
+                         class="relative h-full flex items-center"
+                         @mouseenter="clearTimeout(closeTimeout); dropdownOpen = true"
+                         @mouseleave="closeTimeout = setTimeout(() => dropdownOpen = false, 200)"
+                         @click.outside="dropdownOpen = false"
+                         @keydown.escape.window="dropdownOpen = false">
                         <button type="button" @click="dropdownOpen = !dropdownOpen" :aria-expanded="dropdownOpen"
                                 class="flex items-center gap-1 px-3 py-2 rounded-lg transition border-b-2 cursor-pointer {{ $isLainnyaActive ? 'border-primary-600 text-primary-700 bg-primary-50' : 'border-transparent text-gray-700 hover:text-primary-700 hover:bg-gray-50' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"/></svg>
@@ -213,6 +223,15 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                                 Toko &amp; Sekitar
                             </a>
+                            @if($tokoHargaUrl !== '')
+                            <a href="{{ $tokoHargaUrl }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary-600">
+                                <span class="flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                                    Cek Harga Toko
+                                </span>
+                                <svg class="w-3.5 h-3.5 opacity-55 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                            </a>
+                            @endif
                             <a href="{{ route('location') }}" @if(request()->routeIs('location')) aria-current="page" @endif class="flex items-center gap-2 px-4 py-2 text-sm {{ request()->routeIs('location') ? 'text-primary-700 bg-primary-50 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-primary-600' }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                 Lokasi
@@ -247,14 +266,16 @@
                 {{-- Desktop Account --}}
                 <div class="hidden lg:flex items-center gap-3">
                     @auth
-                        <div x-data="{ accountOpen: false, closeTimeout: null }" 
+                        <div x-data="{ accountOpen: false, closeTimeout: null }"
                              class="relative h-full flex items-center"
-                             @mouseenter="clearTimeout(closeTimeout); accountOpen = true" 
-                             @mouseleave="closeTimeout = setTimeout(() => accountOpen = false, 200)">
+                             @mouseenter="clearTimeout(closeTimeout); accountOpen = true"
+                             @mouseleave="closeTimeout = setTimeout(() => accountOpen = false, 200)"
+                             @click.outside="accountOpen = false"
+                             @keydown.escape.window="accountOpen = false">
                             <button @click="accountOpen = !accountOpen"
                                     class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition cursor-pointer">
                                 @if(auth()->user()->avatar_url)
-                                    <img src="{{ auth()->user()->avatar_url }}" alt="" class="w-8 h-8 rounded-full object-cover">
+                                    <img src="{{ auth()->user()->avatar_url }}" alt="" referrerpolicy="no-referrer" class="w-8 h-8 rounded-full object-cover">
                                 @else
                                     <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
                                         <span class="text-sm font-bold text-primary-700">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
@@ -338,7 +359,7 @@
                  x-transition:leave="transition ease-in duration-150"
                  x-transition:leave-start="translate-x-0"
                  x-transition:leave-end="translate-x-full"
-                 class="fixed inset-y-0 right-0 w-72 max-w-[85vw] bg-white shadow-xl flex flex-col"
+                 class="fixed inset-y-0 right-0 w-[84vw] max-w-[320px] bg-white shadow-2xl flex flex-col"
                  x-effect="document.body.style.overflow = $store.mobileNav.open ? 'hidden' : ''"
                  x-data="{
                      canScrollDown: false,
@@ -360,7 +381,7 @@
                  ">
                 {{-- Drawer Header --}}
                 <div class="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-gray-100 bg-white shrink-0">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2 min-w-0 text-base font-bold text-primary-700">
+                    <a href="{{ route('home') }}" class="flex items-center gap-2 min-w-0 text-[15px] font-bold text-primary-700">
                         <img src="{{ asset('images/logo.webp') }}" alt="Logo Penginapan Kelapa Sawit" class="h-6 w-auto object-contain shrink-0">
                         <span class="truncate">Penginapan Kelapa Sawit</span>
                     </a>
@@ -380,22 +401,22 @@
                     <nav x-ref="navContent"
                          aria-label="Navigasi Mobile"
                          @scroll="checkScroll($event.target)"
-                         class="flex-1 overflow-y-auto px-4 py-5 space-y-1 custom-scrollbar overscroll-contain">
+                         class="flex-1 overflow-y-auto px-4 pt-4 pb-12 space-y-1 custom-scrollbar overscroll-contain">
                         {{-- CTA Utama --}}
-                        <div class="mb-5 px-1">
-                            <a href="{{ route('home') }}#cari-kamar" @click="$store.mobileNav.close()" class="flex items-center justify-center gap-2 w-full min-h-[44px] px-4 py-3 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition shadow-sm">
+                        <div class="mb-4 px-1">
+                            <a href="{{ route('home') }}#cari-kamar" @click="$store.mobileNav.close()" class="flex items-center justify-center gap-2 w-full min-h-[44px] px-4 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition shadow-sm">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                                 Cari Kamar
                             </a>
                         </div>
 
-                        <p class="px-3 py-1 text-xs font-bold text-primary-700 uppercase tracking-wider">Jelajahi</p>
+                        <p class="px-3 py-1 text-xs font-bold text-primary-700 uppercase tracking-wider">Menu</p>
                         <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif @click="$store.mobileNav.close()" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium active:bg-gray-200/70 transition {{ request()->routeIs('home') ? 'text-primary-700 bg-primary-100/60 font-semibold' : 'text-gray-700 hover:bg-gray-100 hover:text-primary-600' }}">
                             <svg class="w-5 h-5 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                             Beranda
                         </a>
                         <a href="{{ route('rooms.index') }}" @if(request()->routeIs('rooms.*')) aria-current="page" @endif @click="$store.mobileNav.close()" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium active:bg-gray-200/70 transition {{ request()->routeIs('rooms.*') ? 'text-primary-700 bg-primary-100/60 font-semibold' : 'text-gray-700 hover:bg-gray-100 hover:text-primary-600' }}">
-                            <svg class="w-5 h-5 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                            <svg class="w-5 h-5 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                             Kamar
                         </a>
                         <a href="{{ route('gallery') }}" @if(request()->routeIs('gallery')) aria-current="page" @endif @click="$store.mobileNav.close()" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium active:bg-gray-200/70 transition {{ request()->routeIs('gallery') ? 'text-primary-700 bg-primary-100/60 font-semibold' : 'text-gray-700 hover:bg-gray-100 hover:text-primary-600' }}">
@@ -406,6 +427,15 @@
                             <svg class="w-5 h-5 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                             Toko &amp; Sekitar
                         </a>
+                        @if($tokoHargaUrl !== '')
+                        <a href="{{ $tokoHargaUrl }}" target="_blank" rel="noopener noreferrer" @click="$store.mobileNav.close()" class="flex items-center justify-between gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-primary-600 active:bg-gray-200/70 transition">
+                            <span class="flex items-center gap-3">
+                                <svg class="w-5 h-5 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                                Cek Harga Toko
+                            </span>
+                            <svg class="w-4 h-4 opacity-50 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        </a>
+                        @endif
                         <a href="{{ route('location') }}" @if(request()->routeIs('location')) aria-current="page" @endif @click="$store.mobileNav.close()" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium active:bg-gray-200/70 transition {{ request()->routeIs('location') ? 'text-primary-700 bg-primary-100/60 font-semibold' : 'text-gray-700 hover:bg-gray-100 hover:text-primary-600' }}">
                             <svg class="w-5 h-5 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                             Lokasi
@@ -438,12 +468,12 @@
                         </a>
                     </nav>
 
-                    {{-- Bottom Scroll Shadow --}}
+                    {{-- Bottom Scroll Fade --}}
                     <div x-show="canScrollDown" x-cloak
                          x-transition.opacity.duration.200ms
-                         class="pointer-events-none absolute bottom-0 inset-x-0 h-8 bg-gradient-to-t from-gray-200/80 to-transparent z-10"></div>
+                         class="pointer-events-none absolute bottom-0 inset-x-0 h-14 bg-gradient-to-t from-white via-white/85 to-transparent z-10"></div>
 
-                    {{-- Scroll Down Indicator Floating Badge --}}
+                    {{-- Scroll Down Indicator Floating Pill --}}
                     <button type="button"
                          x-show="canScrollDown" x-cloak
                          x-transition:enter="transition ease-out duration-200"
@@ -452,22 +482,22 @@
                          x-transition:leave="transition ease-in duration-150"
                          x-transition:leave-start="opacity-100 translate-y-0"
                          x-transition:leave-end="opacity-0 translate-y-2"
-                         @click="$refs.navContent.scrollBy({ top: 140, behavior: 'smooth' })"
-                         class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3.5 py-1.5 bg-primary-600 text-white text-xs font-bold rounded-full shadow-lg border border-primary-500 cursor-pointer animate-bounce hover:bg-primary-700 transition-all select-none">
-                        <span>Menu Lainnya</span>
+                         @click="$refs.navContent.scrollBy({ top: 160, behavior: 'smooth' })"
+                         class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-primary-700 text-xs font-semibold rounded-full shadow-md border border-primary-200 hover:bg-primary-50 active:scale-95 transition cursor-pointer select-none whitespace-nowrap">
+                        <span>Lihat menu lain</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                     </button>
                 </div>
 
                 {{-- Drawer Footer (Account) --}}
-                <div class="border-t border-gray-100 px-4 py-4 bg-white shrink-0 safe-area-bottom">
+                <div class="border-t border-gray-200/80 px-4 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] bg-white shrink-0">
                     @auth
                         <div x-data="{ accountMenuOpen: false }" class="bg-gray-50 rounded-xl overflow-hidden border border-gray-100 shadow-sm">
                             {{-- User Identity Button (Accordion trigger) --}}
                             <button type="button" @click="accountMenuOpen = !accountMenuOpen" :aria-expanded="accountMenuOpen" class="w-full flex items-center justify-between gap-2 p-3 transition hover:bg-gray-100 active:bg-gray-200/60">
                                 <div class="flex items-center gap-3 text-left min-w-0 flex-1">
                                     @if(auth()->user()->avatar_url)
-                                        <img src="{{ auth()->user()->avatar_url }}" alt="" class="w-10 h-10 rounded-full object-cover shadow-sm shrink-0">
+                                        <img src="{{ auth()->user()->avatar_url }}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full object-cover shadow-sm shrink-0">
                                     @else
                                         <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center shadow-sm shrink-0">
                                             <span class="text-sm font-bold text-primary-700">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
@@ -515,13 +545,15 @@
                         </div>
                     @else
                         <div class="space-y-2.5">
-                            <p class="text-xs text-gray-500 px-1">Simpan booking dan kumpulkan poin loyalitas.</p>
-                            <a href="{{ route('login') }}" @click="$store.mobileNav.close()" class="flex items-center justify-center w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-primary-600 rounded-xl hover:bg-primary-700 active:scale-[0.98] transition">
-                                Masuk
-                            </a>
-                            <a href="{{ route('register') }}" @click="$store.mobileNav.close()" class="flex items-center justify-center w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-gray-700 border border-gray-300 rounded-xl hover:bg-gray-50 active:scale-[0.98] transition">
-                                Daftar
-                            </a>
+                            <p class="text-xs text-gray-500 leading-relaxed">Simpan riwayat booking dan kumpulkan poin diskon.</p>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <a href="{{ route('login') }}" @click="$store.mobileNav.close()" class="flex items-center justify-center min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-primary-600 rounded-xl hover:bg-primary-700 active:scale-[0.98] transition shadow-xs">
+                                    Masuk
+                                </a>
+                                <a href="{{ route('register') }}" @click="$store.mobileNav.close()" class="flex items-center justify-center min-h-[44px] px-4 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 active:scale-[0.98] transition">
+                                    Daftar
+                                </a>
+                            </div>
                         </div>
                     @endauth
                 </div>
@@ -535,18 +567,6 @@
 
     {{-- Content --}}
     <main class="flex-1">
-        {{-- Flash Alerts (for warnings and errors that need to stay visible) --}}
-        @if (session('error'))
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                <x-alert type="error" :message="session('error')" />
-            </div>
-        @endif
-        @if (session('warning'))
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                <x-alert type="warning" :message="session('warning')" />
-            </div>
-        @endif
-
         @yield('content')
     </main>
 
@@ -569,7 +589,7 @@
                         <span>{{ \App\Models\Setting::get('general', 'property_name', 'Penginapan Kelapa Sawit') }}</span>
                     </a>
                     <p class="text-gray-400 mb-6 leading-relaxed">
-                        Menghadirkan kenyamanan beristirahat layaknya di rumah sendiri, berlokasi strategis di Kota Bangun II.
+                        Penginapan bersih dan tenang di Kota Bangun II, Kutai Kartanegara.
                     </p>
                     <div class="flex items-center gap-3">
                         <a href="https://www.instagram.com/penginapan_kelapa_sawit?igsi=cmt4djJmdjRpbHFw" target="_blank" rel="noopener noreferrer" aria-label="Instagram Penginapan Kelapa Sawit" class="w-11 h-11 rounded-full bg-gray-800 flex items-center justify-center text-gray-300 hover:bg-primary-600 hover:text-white transition-all duration-300">
@@ -597,6 +617,12 @@
                             <span class="text-sm text-gray-300 group-hover:text-white transition-colors">Toko &amp; Sekitar</span>
                             <svg class="w-4 h-4 text-gray-500 group-hover:text-primary-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                         </a>
+                        @if($tokoHargaUrl !== '')
+                        <a href="{{ $tokoHargaUrl }}" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-2 py-2.5 -mx-2 min-h-[44px] rounded-lg hover:bg-gray-800/50 transition-colors">
+                            <span class="text-sm text-gray-300 group-hover:text-white transition-colors">Cek Harga Toko</span>
+                            <svg class="w-4 h-4 text-gray-500 group-hover:text-primary-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        </a>
+                        @endif
                         <a href="{{ route('faq') }}" class="group flex items-center justify-between px-2 py-2.5 -mx-2 min-h-[44px] rounded-lg hover:bg-gray-800/50 transition-colors">
                             <span class="text-sm text-gray-300 group-hover:text-white transition-colors">FAQ</span>
                             <svg class="w-4 h-4 text-gray-500 group-hover:text-primary-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -658,7 +684,7 @@
                 {{-- Payments & Support --}}
                 <div>
                     <h3 class="text-white font-semibold text-xs uppercase tracking-widest mb-4">Pembayaran &amp; Dukungan</h3>
-                    <p class="text-gray-400 mb-4 leading-relaxed">Mendukung berbagai metode pembayaran non-tunai yang aman dan praktis.</p>
+                    <p class="text-gray-400 mb-4 leading-relaxed">Menerima pembayaran via Transfer Bank, QRIS, dan E-Wallet.</p>
                     <div class="flex flex-wrap gap-2 mb-5">
                         <div class="bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-700 text-xs font-semibold text-gray-200">Transfer Bank</div>
                         <div class="bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-700 text-xs font-semibold text-gray-200">QRIS</div>
@@ -667,20 +693,16 @@
                     <div class="p-4 bg-gray-800 rounded-xl border border-gray-700 flex items-start gap-3">
                         <svg class="w-6 h-6 text-green-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <div>
-                            <h4 class="text-white font-medium text-sm">Resepsionis 24 Jam</h4>
-                            <p class="text-xs text-gray-300 mt-1">Kami siap melayani kebutuhan Anda kapan pun.</p>
+                            <h4 class="text-white font-medium text-sm">Resepsionis Setiap Hari</h4>
+                            <p class="text-xs text-gray-300 mt-1">Staf di lokasi siap bantu kalau ada keperluan selama menginap.</p>
                         </div>
                     </div>
                 </div>
             </div>
             
-            <div class="mt-10 pt-6 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+            <div class="mt-10 pt-6 border-t border-gray-800 text-center md:text-left">
                 <div class="text-sm text-gray-400">
                     &copy; {{ date('Y') }} {{ \App\Models\Setting::get('general', 'property_name', 'Penginapan Kelapa Sawit') }}. Seluruh hak cipta dilindungi.
-                </div>
-                <div class="flex flex-wrap items-center justify-center gap-4 text-sm font-medium text-gray-400">
-                    <span class="flex items-center gap-1.5"><svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> Pembayaran Aman</span>
-                    <span class="flex items-center gap-1.5"><svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> Konfirmasi Instan</span>
                 </div>
             </div>
         </div>

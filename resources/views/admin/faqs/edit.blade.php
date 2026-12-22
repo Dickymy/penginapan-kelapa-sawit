@@ -20,8 +20,8 @@
         <div class="space-y-6">
             <div>
                 <label for="question" class="block text-sm font-medium text-gray-700 mb-1">Pertanyaan <span class="text-red-500">*</span></label>
-                <input type="text" name="question" id="question" value="{{ old('question', $faq->question) }}" required
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('question') border-red-500 focus:border-red-500 focus:ring-red-500 @enderror">
+                <input type="text" name="question" id="question" value="{{ old('question', $faq->question) }}" placeholder="Misal: Jam berapa check-in dan check-out?" required
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('question') border-red-500 focus:border-red-500 focus:ring-red-500 @enderror">
                 @error('question')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -29,8 +29,8 @@
 
             <div>
                 <label for="answer" class="block text-sm font-medium text-gray-700 mb-1">Jawaban <span class="text-red-500">*</span></label>
-                <textarea name="answer" id="answer" rows="5" required
-                          class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('answer') border-red-500 focus:border-red-500 focus:ring-red-500 @enderror">{{ old('answer', $faq->answer) }}</textarea>
+                <textarea name="answer" id="answer" rows="5" placeholder="Tulis jawaban yang singkat dan jelas untuk tamu" required
+                          class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('answer') border-red-500 focus:border-red-500 focus:ring-red-500 @enderror">{{ old('answer', $faq->answer) }}</textarea>
                 @error('answer')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -39,8 +39,8 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label for="category" class="block text-sm font-medium text-gray-700 mb-1">Kategori (Opsional)</label>
-                    <input type="text" name="category" id="category" value="{{ old('category', $faq->category) }}" placeholder="Contoh: Pemesanan, Fasilitas"
-                           class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('category') border-red-500 focus:border-red-500 focus:ring-red-500 @enderror">
+                    <input type="text" name="category" id="category" value="{{ old('category', $faq->category) }}" placeholder="Misal: Pemesanan, Pembayaran, atau Fasilitas"
+                           class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('category') border-red-500 focus:border-red-500 focus:ring-red-500 @enderror">
                     @error('category')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror

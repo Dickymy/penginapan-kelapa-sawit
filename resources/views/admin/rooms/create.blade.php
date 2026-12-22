@@ -25,12 +25,12 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label for="code" class="block text-sm font-medium text-gray-700 mb-1">Kode Kamar <span class="text-red-500">*</span></label>
-            <input type="text" name="code" id="code" value="{{ old('code') }}" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+            <input type="text" name="code" id="code" value="{{ old('code') }}" placeholder="Misal: K01" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
             <x-form-error field="code" />
         </div>
         <div>
             <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nama <span class="text-red-500">*</span></label>
-            <input type="text" name="name" id="name" value="{{ old('name') }}" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+            <input type="text" name="name" id="name" value="{{ old('name') }}" placeholder="Misal: Kamar 01" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
             <x-form-error field="name" />
         </div>
     </div>
@@ -38,7 +38,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label for="floor" class="block text-sm font-medium text-gray-700 mb-1">Lantai</label>
-            <input type="text" name="floor" id="floor" value="{{ old('floor') }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+            <input type="text" name="floor" id="floor" value="{{ old('floor') }}" placeholder="Misal: Lantai 1" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
             <x-form-error field="floor" />
         </div>
         <div>
@@ -54,7 +54,7 @@
 
     <div>
         <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Catatan</label>
-        <textarea name="notes" id="notes" rows="3" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">{{ old('notes') }}</textarea>
+        <textarea name="notes" id="notes" rows="3" placeholder="Catatan kondisi atau posisi kamar (opsional)" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">{{ old('notes') }}</textarea>
         <x-form-error field="notes" />
     </div>
 

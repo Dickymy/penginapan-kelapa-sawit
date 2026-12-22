@@ -2,53 +2,37 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\TracksEmailDelivery;
 use App\Models\ContactMessage;
+use App\Support\MailContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 class ContactAutoReplyMail extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, TracksEmailDelivery;
 
-    /**
-     * Create a new message instance.
-     */
-    public function __construct(public ContactMessage $contactMessage)
-    {
-    }
+    public function __construct(public ContactMessage $contactMessage) {}
 
-    /**
-     * Get the message envelope.
-     */
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: 'Terima kasih telah menghubungi Penginapan Kelapa Sawit',
-        );
+        return $this->buildEnvelope('Pesan Anda sudah kami terima');
     }
 
-    /**
-     * Get the message content definition.
-     */
     public function content(): Content
     {
         return new Content(
             view: 'mail.contact-auto-reply',
+            text: 'mail.text.contact-auto-reply',
+            with: [
+                'property' => MailContext::property(),
+                'firstName' => MailContext::firstName($this->contactMessage->name),
+                'preheader' => "Kami sudah menerima pesan Anda tentang \"{$this->contactMessage->subject}\".",
+            ],
         );
-    }
-
-    /**
-     * Get the attachments for the message.
-     *
-     * @return array<int, Attachment>
-     */
-    public function attachments(): array
-    {
-        return [];
     }
 }

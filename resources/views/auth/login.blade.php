@@ -12,30 +12,26 @@
                 <img src="{{ asset('images/logo.webp') }}" alt="Logo Penginapan Kelapa Sawit" class="h-14 w-auto object-contain">
             </div>
             <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Masuk ke Akun</h1>
-            <p class="text-sm text-gray-600 mt-1.5">Akses dashboard, histori booking, dan poin loyalitas Anda.</p>
+            <p class="text-sm text-gray-600 mt-1.5">Masuk untuk melihat booking dan poin Anda.</p>
         </div>
-
-        @if (session('status'))
-            <x-alert type="success" :message="session('status')" />
-        @endif
 
         @if ($errors->any())
             <x-alert type="error" :message="$errors->first()" />
         @endif
 
-        <form method="POST" action="{{ route('login') }}" class="space-y-4" x-data="{ submitting: false }" @submit="submitting = true">
+        <form method="POST" action="{{ route('login') }}" class="space-y-4" x-data="{ submitting: false }" @submit="submitting = true" @pageshow.window="submitting = false">
             @csrf
 
             <div>
                 <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
                 <input type="email" name="email" id="email" value="{{ old('email') }}" required autofocus
-                       autocomplete="email"
                        placeholder="nama@email.com"
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('email') border-red-300 @enderror">
+                       autocomplete="email"
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('email') border-red-300 @enderror">
             </div>
 
             <div>
-                <x-password-input name="password" label="Kata sandi" :required="true" autocomplete="current-password" />
+                <x-password-input name="password" label="Kata sandi" placeholder="Masukkan kata sandi" :required="true" autocomplete="current-password" />
             </div>
 
             <div class="flex items-center justify-between">

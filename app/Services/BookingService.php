@@ -6,6 +6,7 @@ use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\RoomNotAvailableException;
+use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingStatusHistory;
 use App\Models\PolicyVersion;
@@ -47,26 +48,328 @@ class BookingService
     }
 
     /**
-     * Expire a pending booking.
+     * Expire a pending booking safely inside a transaction (with locking, promo release & loyalty reversal).
+     * Never expires bookings that already have a settled payment (e.g., pending change-request difference).
      */
-    public function expirePendingBooking(Booking $booking): void
+    public function expirePendingBooking(Booking $booking): bool
     {
-        if ($booking->status !== BookingStatus::PendingPayment) {
-            return;
+        $expiredBooking = DB::transaction(function () use ($booking) {
+            $locked = Booking::where('id', $booking->id)->lockForUpdate()->first();
+
+            if (! $locked || $locked->status !== BookingStatus::PendingPayment) {
+                return null;
+            }
+
+            // Protect bookings that already received a paid settlement (e.g. change-request price difference)
+            if ($locked->payments()->where('status', PaymentStatus::Paid->value)->exists()) {
+                return null;
+            }
+
+            $locked->update(['status' => BookingStatus::Expired]);
+
+            BookingStatusHistory::create([
+                'booking_id' => $locked->id,
+                'from_status' => BookingStatus::PendingPayment->value,
+                'to_status' => BookingStatus::Expired->value,
+                'reason' => 'Batas waktu pembayaran terlampaui',
+                'actor_type' => 'system',
+                'created_at' => now(),
+            ]);
+
+            $this->promotionService->releaseForBooking($locked);
+            $this->loyaltyService->reverseRedemptionForBooking($locked);
+
+            return $locked;
+        });
+
+        if ($expiredBooking) {
+            $booking->status = BookingStatus::Expired;
+
+            return true;
         }
 
-        $booking->update(['status' => BookingStatus::Expired]);
+        return false;
+    }
 
-        BookingStatusHistory::create([
-            'booking_id' => $booking->id,
-            'from_status' => BookingStatus::PendingPayment->value,
-            'to_status' => BookingStatus::Expired->value,
-            'reason' => 'Batas waktu pembayaran terlampaui',
-            'actor_type' => 'system',
-            'created_at' => now(),
-        ]);
+    /**
+     * Proactively expire all overdue pending_payment bookings for a specific user.
+     */
+    public function expireOverduePendingBookingsForUser(int $userId): int
+    {
+        $overdue = Booking::where('user_id', $userId)
+            ->where('status', BookingStatus::PendingPayment)
+            ->whereNotNull('payment_expires_at')
+            ->where('payment_expires_at', '<', now())
+            ->get();
 
-        \App\Events\BookingCancelled::dispatch($booking);
+        $expiredCount = 0;
+
+        foreach ($overdue as $booking) {
+            if ($this->expirePendingBooking($booking)) {
+                $expiredCount++;
+            }
+        }
+
+        return $expiredCount;
+    }
+
+    /**
+     * Compute the timestamp (in business timezone) after which a stay is considered ended
+     * and eligible for automatic completion: check_out date + check_out_time + grace hours.
+     */
+    public function stayEndCutoffFor(Booking $booking): Carbon
+    {
+        $tz = config('app.timezone', 'Asia/Makassar');
+        $checkOutTime = trim((string) config('booking.check_out_time', '13:00'));
+
+        $hour = 13;
+        $minute = 0;
+        if (preg_match('/^(\d{1,2}):(\d{2})$/', $checkOutTime, $m)) {
+            $hour = min(23, max(0, (int) $m[1]));
+            $minute = min(59, max(0, (int) $m[2]));
+        }
+
+        $graceHours = max(0, (int) config('booking.auto_complete_grace_hours', 2));
+
+        return Carbon::parse($booking->check_out->format('Y-m-d'), $tz)
+            ->setTime($hour, $minute, 0)
+            ->addHours($graceHours);
+    }
+
+    /**
+     * Determine whether a booking is eligible to be automatically transitioned to Completed.
+     */
+    public function isEligibleForAutoComplete(Booking $booking, ?Carbon $now = null): bool
+    {
+        if (! config('booking.auto_complete_enabled', true)) {
+            return false;
+        }
+
+        if ($booking->needs_attention) {
+            return false;
+        }
+
+        $now = ($now ?? now())->copy()->timezone(config('app.timezone', 'Asia/Makassar'));
+        $cutoff = $this->stayEndCutoffFor($booking);
+        $graceHours = max(0, (int) config('booking.auto_complete_grace_hours', 2));
+
+        if ($booking->status === BookingStatus::CheckedOut) {
+            if ($now->gte($cutoff)) {
+                return true;
+            }
+
+            if ($booking->checked_out_at && $now->gte($booking->checked_out_at->copy()->addHours($graceHours))) {
+                return true;
+            }
+
+            return false;
+        }
+
+        if ($booking->status === BookingStatus::CheckedIn) {
+            return $now->gte($cutoff);
+        }
+
+        if ($booking->status === BookingStatus::Confirmed && config('booking.auto_complete_confirmed', true)) {
+            return $now->gte($cutoff);
+        }
+
+        return false;
+    }
+
+    /**
+     * Safely transition an ended stay booking through the valid BookingStatus chain to Completed,
+     * recording BookingStatusHistory + AuditLog and awarding loyalty points idempotently after commit.
+     */
+    public function autoCompleteBooking(Booking $booking): bool
+    {
+        if (! $this->isEligibleForAutoComplete($booking)) {
+            return false;
+        }
+
+        $completedBooking = DB::transaction(function () use ($booking) {
+            $locked = Booking::where('id', $booking->id)->lockForUpdate()->first();
+
+            if (! $locked || ! $this->isEligibleForAutoComplete($locked)) {
+                return null;
+            }
+
+            // Do not auto-complete if member still has an unresolved change/cancellation request
+            if ($locked->changeRequests()->where('status', 'pending')->exists()) {
+                return null;
+            }
+
+            $originalStatus = $locked->status;
+            $now = now();
+            $tz = config('app.timezone', 'Asia/Makassar');
+            $scheduledCheckOutAt = $this->stayEndCutoffFor($locked)
+                ->subHours(max(0, (int) config('booking.auto_complete_grace_hours', 2)));
+
+            $steps = match ($originalStatus) {
+                BookingStatus::Confirmed => [
+                    [
+                        'to' => BookingStatus::CheckedIn,
+                        'reason' => 'Check-in dicatat otomatis oleh sistem saat penyelesaian masa menginap',
+                    ],
+                    [
+                        'to' => BookingStatus::CheckedOut,
+                        'reason' => 'Check-out dicatat otomatis setelah melewati batas waktu check-out',
+                    ],
+                    [
+                        'to' => BookingStatus::Completed,
+                        'reason' => 'Diselesaikan otomatis oleh sistem setelah masa menginap berakhir',
+                    ],
+                ],
+                BookingStatus::CheckedIn => [
+                    [
+                        'to' => BookingStatus::CheckedOut,
+                        'reason' => 'Check-out dicatat otomatis setelah melewati batas waktu check-out',
+                    ],
+                    [
+                        'to' => BookingStatus::Completed,
+                        'reason' => 'Diselesaikan otomatis oleh sistem setelah masa menginap berakhir',
+                    ],
+                ],
+                BookingStatus::CheckedOut => [
+                    [
+                        'to' => BookingStatus::Completed,
+                        'reason' => 'Diselesaikan otomatis oleh sistem setelah check-out',
+                    ],
+                ],
+                default => [],
+            };
+
+            if (empty($steps)) {
+                return null;
+            }
+
+            $currentStatus = $originalStatus;
+            foreach ($steps as $step) {
+                $nextStatus = $currentStatus->transitionTo($step['to']);
+
+                BookingStatusHistory::create([
+                    'booking_id' => $locked->id,
+                    'from_status' => $currentStatus->value,
+                    'to_status' => $nextStatus->value,
+                    'reason' => $step['reason'],
+                    'actor_type' => 'system',
+                    'created_at' => $now,
+                ]);
+
+                $currentStatus = $nextStatus;
+            }
+
+            $updates = [
+                'status' => BookingStatus::Completed->value,
+                'completed_at' => $now,
+            ];
+
+            if (! $locked->checked_in_at) {
+                $updates['checked_in_at'] = Carbon::parse($locked->check_in->format('Y-m-d'), $tz)->setTime(14, 0, 0);
+            }
+            if (! $locked->checked_out_at) {
+                $updates['checked_out_at'] = $scheduledCheckOutAt->lte($now) ? $scheduledCheckOutAt : $now;
+            }
+
+            $locked->update($updates);
+
+            AuditLog::record(
+                action: 'booking_auto_completed',
+                actorType: 'system',
+                actorId: null,
+                subjectType: 'booking',
+                subjectId: $locked->id,
+                before: ['status' => $originalStatus->value],
+                after: ['status' => BookingStatus::Completed->value],
+                metadata: [
+                    'check_in' => $locked->check_in->format('Y-m-d'),
+                    'check_out' => $locked->check_out->format('Y-m-d'),
+                ],
+            );
+
+            return $locked->fresh();
+        });
+
+        if (! $completedBooking) {
+            return false;
+        }
+
+        // Award loyalty points idempotently outside the status transaction
+        $this->loyaltyService->awardForCompletedBooking($completedBooking);
+        $booking->status = BookingStatus::Completed;
+
+        return true;
+    }
+
+    /**
+     * Proactively auto-complete ended stays for a specific user (fast-path indexed check).
+     */
+    public function autoCompleteEndedBookingsForUser(int $userId): int
+    {
+        return $this->runAutoCompleteBatch($userId);
+    }
+
+    /**
+     * Auto-complete all ended stays across all users (used by scheduled Artisan command).
+     */
+    public function autoCompleteEndedBookings(bool $dryRun = false): int
+    {
+        return $this->runAutoCompleteBatch(null, $dryRun);
+    }
+
+    private function runAutoCompleteBatch(?int $userId = null, bool $dryRun = false): int
+    {
+        if (! config('booking.auto_complete_enabled', true)) {
+            return 0;
+        }
+
+        $statuses = [
+            BookingStatus::CheckedOut->value,
+            BookingStatus::CheckedIn->value,
+        ];
+
+        if (config('booking.auto_complete_confirmed', true)) {
+            $statuses[] = BookingStatus::Confirmed->value;
+        }
+
+        $graceHours = max(0, (int) config('booking.auto_complete_grace_hours', 2));
+        $todayDate = today()->format('Y-m-d');
+
+        $query = Booking::query()
+            ->whereIn('status', $statuses)
+            ->where('needs_attention', false)
+            ->where(function ($q) use ($todayDate, $graceHours) {
+                $q->whereDate('check_out', '<=', $todayDate)
+                    ->orWhere(function ($q2) use ($graceHours) {
+                        $q2->where('status', BookingStatus::CheckedOut->value)
+                            ->whereNotNull('checked_out_at')
+                            ->where('checked_out_at', '<=', now()->subHours($graceHours));
+                    });
+            })
+            ->whereDoesntHave('changeRequests', fn ($q) => $q->where('status', 'pending'));
+
+        if ($userId !== null) {
+            $query->where('user_id', $userId);
+        }
+
+        $candidates = $query->get();
+        $completedCount = 0;
+
+        foreach ($candidates as $candidate) {
+            if (! $this->isEligibleForAutoComplete($candidate)) {
+                continue;
+            }
+
+            if ($dryRun) {
+                $completedCount++;
+                continue;
+            }
+
+            if ($this->autoCompleteBooking($candidate)) {
+                $completedCount++;
+            }
+        }
+
+        return $completedCount;
     }
 
     /**
@@ -262,7 +565,7 @@ class BookingService
         $guestCount = $data['guest_count'] ?? 1;
 
         $booking = DB::transaction(function () use ($data, $admin, $checkIn, $checkOut, $roomId, $guestCount) {
-            $room = Room::where('id', $roomId)->lockForUpdate()->first();
+            $room = Room::where('id', $roomId)->lockForUpdate()->firstOrFail();
             $this->availability->assertRoomAvailableForBooking($room->id, $checkIn, $checkOut);
 
             $roomType = $room->roomType;
@@ -298,8 +601,11 @@ class BookingService
             $status = $this->determineManualBookingStatus($source, $isPaid);
             $paymentExpiresAt = $this->determineManualBookingExpiry($source, $isPaid, $data);
 
+            $linkedUserId = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
+
             $booking = Booking::create([
                 'booking_code' => $bookingCode,
+                'user_id' => $linkedUserId,
                 'room_id' => $room->id,
                 'created_by_admin_id' => $admin->id,
                 'source' => $source,
@@ -351,6 +657,19 @@ class BookingService
                     ];
                 }
                 \App\Models\BookingAddon::insert($addonData);
+            }
+
+            if ($isPaid) {
+                \App\Models\Payment::create([
+                    'booking_id' => $booking->id,
+                    'provider' => 'manual',
+                    'provider_order_id' => "{$bookingCode}-MANUAL-1",
+                    'attempt_no' => 1,
+                    'gross_amount' => $totalAmount,
+                    'status' => PaymentStatus::Paid->value,
+                    'payment_type' => $source,
+                    'paid_at' => now(),
+                ]);
             }
 
             BookingStatusHistory::create([

@@ -29,6 +29,77 @@ class LoginTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
+        $response->assertRedirect(route('member.dashboard'));
+    }
+
+    public function test_login_returns_to_safe_contextual_redirect_url(): void
+    {
+        $user = User::factory()->create([
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+        ]);
+
+        $checkoutUrl = '/checkout?room_type_id=1&check_in=2027-01-10&check_out=2027-01-12&guest_count=2';
+
+        $this->get(route('login', ['redirect' => $checkoutUrl]))
+            ->assertOk();
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password123',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect($checkoutUrl);
+    }
+
+    public function test_login_preserves_intended_url_from_protected_member_route(): void
+    {
+        $user = User::factory()->create([
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+        ]);
+
+        $this->get(route('member.points.index'))
+            ->assertRedirect(route('login'));
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password123',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('member.points.index'));
+    }
+
+    public function test_login_ignores_unsafe_or_disallowed_redirect_targets(): void
+    {
+        $unsafeTargets = [
+            'https://evil.example/phish',
+            '//evil.example/phish',
+            '/\\evil.example',
+            '/admin/dashboard',
+            '/login',
+            '/logout',
+        ];
+
+        foreach ($unsafeTargets as $target) {
+            $user = User::factory()->create([
+                'password' => bcrypt('password123'),
+                'is_active' => true,
+            ]);
+
+            $this->get(route('login', ['redirect' => $target]))
+                ->assertOk();
+
+            $response = $this->post('/login', [
+                'email' => $user->email,
+                'password' => 'password123',
+            ]);
+
+            $response->assertRedirect(route('member.dashboard'));
+            $this->post('/logout');
+        }
     }
 
     public function test_users_cannot_login_with_wrong_password(): void

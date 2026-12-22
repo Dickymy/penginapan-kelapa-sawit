@@ -1,0 +1,22 @@
+[Unit]
+Description=Laravel Queue Worker - Penginapan Kelapa Sawit
+After=network.target mysql.service mysqld.service mariadb.service
+Wants=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/html
+ExecStart=/usr/bin/php /var/www/html/artisan queue:work database --sleep=3 --tries=3 --backoff=30 --timeout=90 --max-time=3600
+Restart=always
+RestartSec=5
+# Worker berhenti sendiri tiap 1 jam (--max-time) agar memori bersih; systemd menyalakannya lagi.
+# Graceful stop: selesaikan job yang sedang berjalan.
+KillSignal=SIGTERM
+TimeoutStopSec=100
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pks-queue
+
+[Install]
+WantedBy=multi-user.target

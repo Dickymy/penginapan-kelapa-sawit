@@ -27,6 +27,8 @@
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Disetujui</span>
                     @elseif($bookingChangeRequest->status === 'rejected')
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">Ditolak</span>
+                    @elseif($bookingChangeRequest->status === 'cancelled')
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">Dibatalkan</span>
                     @else
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">{{ ucfirst($bookingChangeRequest->status) }}</span>
                     @endif
@@ -83,7 +85,7 @@
                                     </div>
                                     <div>
                                         <p class="text-xs text-gray-500 mb-1">Tipe Kamar</p>
-                                        <p class="text-sm font-medium text-gray-900">{{ \App\Models\RoomType::find($bookingChangeRequest->original_data['room_type_id'])->name ?? '-' }}</p>
+                                        <p class="text-sm font-medium text-gray-900">{{ \App\Models\RoomType::find($bookingChangeRequest->original_data['room_type_id'] ?? null)?->name ?? '-' }}</p>
                                     </div>
                                     <div>
                                         <p class="text-xs text-gray-500 mb-1">Jumlah Tamu</p>
@@ -115,7 +117,7 @@
                                     <div>
                                         <p class="text-xs text-gray-500 mb-1">Tipe Kamar</p>
                                         @php $newRoomType = \App\Models\RoomType::find($bookingChangeRequest->requested_data['room_type_id'] ?? null) @endphp
-                                        <p class="text-sm {{ ($bookingChangeRequest->original_data['room_type_id'] ?? null) !== ($bookingChangeRequest->requested_data['room_type_id'] ?? null) ? 'font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-md inline-block -ml-2' : 'font-medium text-gray-900' }}">
+                                        <p class="text-sm {{ (int) ($bookingChangeRequest->original_data['room_type_id'] ?? 0) !== (int) ($bookingChangeRequest->requested_data['room_type_id'] ?? 0) ? 'font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-md inline-block -ml-2' : 'font-medium text-gray-900' }}">
                                             {{ $newRoomType ? $newRoomType->name : '-' }}
                                         </p>
                                     </div>
@@ -134,6 +136,15 @@
                                 </div>
                             </div>
                         </div>
+
+                        @if(!empty($bookingChangeRequest->requested_data['notes']))
+                            <div class="mt-6 pt-6 border-t border-gray-200">
+                                <h3 class="text-sm font-semibold text-gray-500 mb-2 uppercase tracking-wider">Catatan Tamu</h3>
+                                <div class="bg-gray-50 rounded-lg p-3.5 border border-gray-200 text-sm text-gray-700">
+                                    {{ $bookingChangeRequest->requested_data['notes'] }}
+                                </div>
+                            </div>
+                        @endif
 
                         @if(!empty($bookingChangeRequest->requested_data['addon_details']))
                             <div class="mt-6 pt-6 border-t border-gray-200">
@@ -206,7 +217,7 @@
                     <div>
                         <p class="text-xs text-gray-500 mb-1">Tipe Perubahan</p>
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
-                            {{ ucfirst(str_replace('_', ' ', $bookingChangeRequest->type)) }}
+                            {{ $bookingChangeRequest->typeLabel() }}
                         </span>
                     </div>
 
@@ -242,6 +253,15 @@
                         </h2>
                     </div>
                     <div class="p-5 space-y-6">
+                        @if(!empty($adminCutoffWarning))
+                            <div class="rounded-lg border border-amber-300 bg-amber-50 p-3.5 flex items-start gap-2.5 text-amber-900">
+                                <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                                <p class="text-xs leading-relaxed">{{ $adminCutoffWarning }}</p>
+                            </div>
+                        @endif
+
                         <form action="{{ route('admin.booking-changes.approve', $bookingChangeRequest) }}" method="POST" id="approveForm">
                             @csrf
                             <div>

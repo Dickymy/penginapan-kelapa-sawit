@@ -71,7 +71,7 @@ Controller hanya boleh: terima request → validasi via **Form Request** → cek
 - `routes/web.php`: satu file untuk seluruh route (public, member `/member`, admin `/admin`, webhook `/webhook/midtrans`).
 - `resources/views/layouts/`: `layouts.public`, `layouts.member`, `layouts.admin`.
 - `resources/views/components/`: `alert`, `badge`, `button`, `confirm-modal`, `empty-state`, `form-error`, `hero-background`, `image-uploader`, `lazy-image`, `loading-button`, `password-input`, `star-rating`, `status-badge`, `toast`, `whatsapp-link`.
-- `config/`: `booking.php` (`hold_minutes=30`, `check_in_time=14:00`, `check_out_time=12:00`, `eligible_sources=['website','whatsapp','walk_in']`), `loyalty.php` (`earn_divisor=1000`, `point_value=50`, `min_redeem=100`, `max_redemption_percent=20`, `expiry_months=18`), `midtrans.php`. Semua configurable via `.env`, jangan hardcode.
+- `config/`: `booking.php` (`hold_minutes=30`, `check_in_time=''` (fleksibel), `check_out_time=13:00`, `earliest_arrival_time=06:00`, `eligible_sources=['website','whatsapp','walk_in']`), `loyalty.php` (`enabled=true`, `earn_rate_percent=5`, `point_value=1` permanen, `min_redeem=5000`, `max_redemption_percent=20`, `expiry_months=18`, dapat dikelola lewat Admin Settings grup `loyalty`), `midtrans.php`. Semua configurable via `.env` / Settings non-secret, jangan hardcode.
 
 ---
 
@@ -100,8 +100,8 @@ Controller hanya boleh: terima request → validasi via **Form Request** → cek
 - Pembayaran terlambat setelah booking expired: tetap catat payment `paid`, set `needs_attention = true`, biarkan admin memutuskan resolusi.
 
 ### Loyalty, Promotion, Claim & Invoice
-- **Loyalty Earn:** hanya setelah status `completed`, hanya source eligible (`website`, `whatsapp`, `walk_in`; OTA tidak eligible), rumus `floor(eligible_loyalty_amount / 1000)`, idempotency key `"earn:booking:{$booking->id}"`.
-- **Loyalty Redeem:** min 100 poin, 1 poin = Rp50, maks 20% subtotal, FIFO (lot dengan `expires_at` terdekat duluan), expired 18 bulan.
+- **Loyalty Earn:** hanya setelah status `completed`, hanya source eligible (`website`, `whatsapp`, `walk_in`; OTA tidak eligible), rumus `floor(eligible_loyalty_amount * earn_rate_percent / 100)` (default 5%, 1 poin = Rp1), idempotency key `"earn:booking:{$booking->id}"`.
+- **Loyalty Redeem:** min 5.000 poin (`Rp5.000`), 1 poin = Rp1 (`1.000 poin = Rp1.000`), maks 20% subtotal kamar, FIFO (lot dengan `expires_at` terdekat duluan), expired 18 bulan.
 - **Loyalty Ledger:** `loyalty_transactions` adalah sumber kebenaran saldo (`users.loyalty_balance_cache` hanya cache display). Pembatalan menggunakan transaksi **reversal**, jangan hapus histori.
 - **Promotion:** validasi penuh di backend (kode, periode, minimum, quota, limit per user). Quota dilindungi transaction + row lock. Siklus: `reserved` (saat booking) → `consumed` (saat paid) atau `released` (saat cancel/expired).
 - **Claim Guest Booking:** hanya via email terverifikasi yang cocok dengan email snapshot booking (token sekali pakai disimpan sebagai hash & ber-expiry). Tidak boleh klaim berdasarkan nama atau WhatsApp saja.

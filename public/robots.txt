@@ -6,4 +6,4 @@ Disallow: /booking/*/bayar
 Disallow: /cek-booking
 Disallow: /storage/framework/
 
-Sitemap: https://penginapankelapasawit.com/sitemap.xml
+Sitemap: https://penginapankelapasawit.biz.id/sitemap.xml

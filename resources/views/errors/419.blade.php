@@ -10,9 +10,18 @@
         </svg>
     </div>
     <h1 class="text-3xl font-bold text-gray-800 mb-3">Sesi Kedaluwarsa</h1>
-    <p class="text-gray-500 mb-8">Sesi Anda telah berakhir. Silakan muat ulang halaman dan coba kembali.</p>
-    <a href="{{ url()->current() }}" class="px-6 py-2.5 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition">
-        Muat Ulang Halaman
-    </a>
+    <p class="text-gray-500 mb-8">Sesi Anda telah berakhir. Silakan kembali ke halaman sebelumnya, muat ulang, lalu coba kembali.</p>
+    @php
+        $previousUrl = url()->previous();
+        $safeBackUrl = ($previousUrl && $previousUrl !== url()->current()) ? $previousUrl : route('home');
+    @endphp
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a href="{{ $safeBackUrl }}" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition">
+            Kembali &amp; Muat Ulang
+        </a>
+        <a href="{{ route('home') }}" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition">
+            Ke Beranda
+        </a>
+    </div>
 </div>
 @endsection

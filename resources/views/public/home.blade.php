@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
 @section('title', $propertyName . ' — Penginapan di Kota Bangun II')
-@section('meta_description', 'Penginapan Kelapa Sawit — penginapan bersih, nyaman, dan terjangkau di Kota Bangun II, Kutai Kartanegara, Kalimantan Timur. Pesan kamar langsung tanpa perlu akun.')
+@section('meta_description', 'Penginapan Kelapa Sawit — penginapan satu lantai yang bersih dan tenang di Gunung Kelambu, SP 2, Kota Bangun II. Pesan kamar langsung tanpa akun.')
 
 @section('content')
 @php
@@ -34,7 +34,7 @@
                 @if(filled($shortDescription))
                     {{ $shortDescription }}
                 @else
-                    Tempat singgah dan istirahat yang tenang, bersih, serta akrab seperti di rumah sendiri — melayani tamu perjalanan kerja maupun keluarga di Kota Bangun II.
+                    Penginapan satu lantai yang tenang dan bersih di Gunung Kelambu, SP 2, Kota Bangun II. Parkir langsung di halaman, sebelah Toko Sembako Arkhan.
                 @endif
             </p>
 
@@ -93,25 +93,26 @@
                         </span>
                         <span>Cari Kamar Tersedia</span>
                     </h2>
-                    <p class="text-xs text-gray-500">Pilih tanggal menginap untuk melihat kamar dan harga</p>
+                    <p class="text-xs text-gray-500">Pilih tanggal check-in dan check-out untuk cek kamar yang kosong</p>
                 </div>
                 <form action="{{ route('availability.search') }}" method="GET"
                       class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end"
                       x-data="{
                           submitting: false,
-                          checkIn: '{{ request('check_in', old('check_in', date('Y-m-d'))) }}',
-                          checkOut: '{{ request('check_out', old('check_out', date('Y-m-d', strtotime('+1 day')))) }}',
-                          guestCount: {{ request('guest_count', old('guest_count', 1)) }},
+                          checkIn: @js((string) request('check_in', old('check_in', date('Y-m-d')))),
+                          checkOut: @js((string) request('check_out', old('check_out', date('Y-m-d', strtotime('+1 day'))))),
+                          guestCount: {{ max(1, min(4, (int) request('guest_count', old('guest_count', 1)))) }},
                           error: '',
+                          get minCheckOut() {
+                              if (!this.checkIn) return @js(date('Y-m-d', strtotime('+1 day')));
+                              const next = new Date(this.checkIn + 'T00:00:00');
+                              if (Number.isNaN(next.getTime())) return @js(date('Y-m-d', strtotime('+1 day')));
+                              next.setDate(next.getDate() + 1);
+                              return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+                          },
                           adjustCheckOut() {
                               if (!this.checkIn) return;
-                              const next = new Date(this.checkIn + 'T00:00:00');
-                              if (Number.isNaN(next.getTime())) return;
-                              next.setDate(next.getDate() + 1);
-                              const y = next.getFullYear();
-                              const m = String(next.getMonth() + 1).padStart(2, '0');
-                              const d = String(next.getDate()).padStart(2, '0');
-                              const minCheckOut = `${y}-${m}-${d}`;
+                              const minCheckOut = this.minCheckOut;
                               if (!this.checkOut || this.checkOut <= this.checkIn) {
                                   this.checkOut = minCheckOut;
                               }
@@ -125,7 +126,7 @@
                           if (!checkOut) { error = 'Pilih tanggal check-out terlebih dahulu.'; return; }
                           if (checkOut <= checkIn) { error = 'Tanggal check-out harus setelah tanggal check-in.'; return; }
                           submitting = true;
-                          $el.submit();
+                          window.pksSubmit($el);
                       "
                       @pageshow.window="submitting = false"
                       x-init="$watch('checkIn', () => adjustCheckOut())">
@@ -140,7 +141,7 @@
                     </div>
                     <div>
                         <label for="check_out" class="block text-sm font-medium text-gray-700 mb-1.5">Check-out <span class="text-red-500">*</span></label>
-                        <input type="date" name="check_out" id="check_out" :min="checkIn || '{{ date('Y-m-d', strtotime('+1 day')) }}'" required
+                        <input type="date" name="check_out" id="check_out" :min="minCheckOut" required
                                x-model="checkOut"
                                class="w-full min-h-[44px] py-2.5 px-3.5 text-base sm:text-sm border-gray-300 rounded-xl shadow-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
                     </div>
@@ -183,14 +184,14 @@
         @guest
         <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16">
             <div class="mb-5 sm:mb-6 reveal-heading">
-                <h2 class="font-display text-xl sm:text-2xl font-semibold text-gray-900">Pilih cara yang paling nyaman</h2>
+                <h2 class="font-display text-xl sm:text-2xl font-semibold text-gray-900">Pesan langsung atau pakai akun member</h2>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 <div class="bg-white border border-sand-200/95 rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-[0_4px_18px_-8px_rgba(9,29,18,0.08)] reveal-card" style="--card-index: 0;">
                     <div>
-                        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-earth-700">Tanpa Registrasi</span>
-                        <h3 class="text-lg font-semibold text-gray-900 mt-1">Booking Langsung</h3>
-                        <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">Tidak perlu membuat akun — pilih tanggal, isi data tamu, dan terima kode booking beserta tautan pembayaran.</p>
+                        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-earth-700">Tanpa Akun</span>
+                        <h3 class="text-lg font-semibold text-gray-900 mt-1">Pesan Langsung</h3>
+                        <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">Tidak perlu daftar. Pilih tanggal, isi nama dan nomor WhatsApp, lalu bayar.</p>
                     </div>
                     <div class="mt-5">
                         <a href="#cari-kamar" class="inline-flex items-center justify-center w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition">
@@ -200,9 +201,9 @@
                 </div>
                 <div class="bg-white/85 border border-sand-200/95 rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-[0_4px_18px_-8px_rgba(9,29,18,0.06)] reveal-card" style="--card-index: 1;">
                     <div>
-                        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-primary-700">Program Loyalitas</span>
+                        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-primary-700">Member &amp; Poin</span>
                         <h3 class="text-lg font-semibold text-gray-900 mt-1">Masuk sebagai Member</h3>
-                        <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">Data pemesanan tersimpan rapi, invoice mudah diunduh kembali, dan setiap menginap mengumpulkan poin diskon.</p>
+                        <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">Riwayat booking dan invoice selalu tersimpan, plus kumpulkan poin potongan harga setiap kali menginap.</p>
                     </div>
                     <div class="mt-5">
                         <a href="{{ route('login') }}" class="inline-flex items-center justify-center w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-white border border-sand-300 text-gray-800 rounded-xl text-sm font-semibold hover:bg-sand-50 active:scale-[0.98] transition">
@@ -224,10 +225,10 @@
                 <div>
                     <div class="flex items-center gap-2.5 mb-2">
                         <span class="w-5 h-px bg-earth-600" aria-hidden="true"></span>
-                        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Akomodasi</span>
+                        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Kamar Kami</span>
                     </div>
                     <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Pilihan Kamar</h2>
-                    <p class="text-sm sm:text-base text-gray-600 mt-1">Pilih tipe kamar yang sesuai dengan rencana menginap Anda.</p>
+                    <p class="text-sm sm:text-base text-gray-600 mt-1">Semua kamar di lantai satu, tinggal pilih ukuran tempat tidur yang pas.</p>
                 </div>
                 <a href="{{ route('rooms.index') }}" class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-sm font-semibold text-primary-700 hover:text-primary-800 hover:underline underline-offset-4 shrink-0">
                     <span>Lihat Semua Kamar</span>
@@ -260,9 +261,18 @@
                         @endif
                     </a>
                     <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
-                        <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900">
-                            <a href="{{ route('rooms.show', $type->slug) }}" class="hover:text-primary-700 transition-colors">{{ $type->name }}</a>
-                        </h3>
+                        <div>
+                            <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900">
+                                <a href="{{ route('rooms.show', $type->slug) }}" class="hover:text-primary-700 transition-colors">{{ $type->name }}</a>
+                            </h3>
+                            @if($type->facilities->isNotEmpty())
+                                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                                    @foreach($type->facilities->take(3) as $facility)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-sand-50 text-gray-700 border border-sand-200/80">{{ $facility->name }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
                         <div class="mt-4 pt-3.5 border-t border-sand-100 flex items-center justify-between gap-2.5">
                             <div class="min-w-0 flex items-baseline gap-1 flex-wrap">
                                 <span class="text-gray-900 font-bold text-lg tabular-nums whitespace-nowrap">Rp{{ number_format($type->base_price, 0, ',', '.') }}</span>
@@ -290,7 +300,7 @@
                     <span class="w-5 h-px bg-earth-600" aria-hidden="true"></span>
                     <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Ulasan Tamu</span>
                 </div>
-                <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Cerita Tamu yang Pernah Menginap</h2>
+                <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Kata Tamu yang Sudah Menginap</h2>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                 @foreach($reviews as $review)
@@ -303,8 +313,8 @@
                     @endif
                     <p class="text-gray-700 text-sm leading-relaxed flex-1">“{{ $review->comment }}”</p>
                     <div class="mt-5 pt-3.5 border-t border-sand-100 flex items-center justify-between gap-3 text-xs text-gray-500">
-                        <span class="font-semibold text-gray-800 truncate">{{ $review->user->name }}</span>
-                        <span class="shrink-0">{{ $review->booking->room_type_name_snapshot }} &middot; {{ $review->created_at->translatedFormat('M Y') }}</span>
+                        <span class="font-semibold text-gray-800 truncate">{{ $review->user?->name ?? 'Tamu' }}</span>
+                        <span class="shrink-0">{{ $review->booking?->room_type_name_snapshot ?? 'Kamar' }} &middot; {{ $review->created_at->translatedFormat('M Y') }}</span>
                     </div>
                 </div>
                 @endforeach
@@ -314,7 +324,11 @@
     @endif
 
     {{-- Nearby Places / Toko Sembako Preview --}}
-    @if(isset($nearbyPlaces) && $nearbyPlaces->isNotEmpty())
+    @php
+        $tokoHargaUrl = \App\Support\TokoHargaUrl::url();
+        $tokoQuickCats = ['Minuman', 'Makanan Ringan', 'Mie & Instan', 'Kopi & Teh', 'Beras', 'Sabun & Deterjen'];
+    @endphp
+    @if((isset($nearbyPlaces) && $nearbyPlaces->isNotEmpty()) || $tokoHargaUrl !== '')
     <section class="relative home-band-warm border-y border-sand-200/90 py-12 sm:py-14 overflow-hidden">
         <div class="absolute inset-0 surface-grain opacity-[0.03] pointer-events-none" aria-hidden="true"></div>
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -325,7 +339,7 @@
                         <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Toko &amp; Sekitar</span>
                     </div>
                     <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Toko Sembako Arkhan</h2>
-                    <p class="text-sm sm:text-base text-gray-600 mt-1 max-w-xl">Kebutuhan harian, air minum, dan camilan tersedia tepat di sebelah penginapan.</p>
+                    <p class="text-sm sm:text-base text-gray-600 mt-1 max-w-xl">Air minum, mie instan, camilan, sampai perlengkapan mandi ada tepat di sebelah penginapan.</p>
                 </div>
                 <a href="{{ route('nearby-places') }}" class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-sm font-semibold text-primary-700 hover:text-primary-800 hover:underline underline-offset-4 shrink-0">
                     <span>Lihat Katalog Toko &amp; Sekitar</span>
@@ -333,6 +347,42 @@
                 </a>
             </div>
 
+            @if($tokoHargaUrl !== '')
+            <div class="bg-white border border-sand-200/95 rounded-2xl p-5 sm:p-6 shadow-[0_4px_18px_-8px_rgba(9,29,18,0.08)] mb-6 reveal-card">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-primary-700">
+                            Buka setiap hari, 07.00 &ndash; 22.00 WITA &middot; Tepat di sebelah penginapan
+                        </p>
+                        <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mt-1">
+                            Cek harga barang toko langsung dari HP
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1.5 leading-relaxed max-w-2xl">
+                            Cari nama barang atau pilih kategori untuk melihat harga eceran dan grosir sebelum belanja ke toko.
+                        </p>
+                    </div>
+                    <div class="shrink-0">
+                        <a href="{{ $tokoHargaUrl }}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition whitespace-nowrap">
+                            <span>Buka Daftar Harga</span>
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3.5 border-t border-sand-200/80 flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 sm:flex-wrap sm:overflow-visible">
+                    <span class="text-xs font-medium text-gray-500 shrink-0 mr-0.5">Kategori:</span>
+                    @foreach($tokoQuickCats as $kat)
+                        <a href="{{ \App\Support\TokoHargaUrl::url($kat) }}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold bg-sand-50 border border-sand-200 text-gray-800 hover:border-primary-600 hover:bg-primary-50 hover:text-primary-800 active:scale-[0.98] transition whitespace-nowrap shrink-0">
+                            {{ $kat }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            @if(isset($nearbyPlaces) && $nearbyPlaces->isNotEmpty())
             <div class="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible">
                 @foreach($nearbyPlaces as $place)
                 <div class="w-[72vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none bg-white rounded-2xl border border-sand-200/95 shadow-[0_4px_16px_-8px_rgba(9,29,18,0.08)] overflow-hidden flex flex-col h-full group hover:border-sand-300 transition-colors reveal-card" style="--card-index: {{ $loop->index }};">
@@ -366,6 +416,7 @@
                 </div>
                 @endforeach
             </div>
+            @endif
         </div>
     </section>
     @endif
@@ -379,7 +430,7 @@
                     <span class="w-5 h-px bg-earth-600" aria-hidden="true"></span>
                     <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Galeri</span>
                 </div>
-                <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Sudut Penginapan</h2>
+                <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Foto Area &amp; Kamar</h2>
             </div>
             <a href="{{ route('gallery') }}" class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-sm font-semibold text-primary-700 hover:text-primary-800 hover:underline underline-offset-4 shrink-0">
                 <span>Lihat Semua Foto</span>
@@ -414,12 +465,12 @@
                 <div class="lg:col-span-5 mb-6 lg:mb-0">
                     <div class="flex items-center gap-2.5 mb-2">
                         <span class="w-5 h-px bg-earth-600" aria-hidden="true"></span>
-                        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Sekilas Properti</span>
+                        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Kenal Lebih Dekat</span>
                     </div>
                     <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900 mb-3">Tentang Penginapan</h2>
                     <div class="space-y-3 text-sm sm:text-base text-gray-700 leading-relaxed">
                         <p>
-                            Penginapan satu lantai yang bersih dan tenang di Kota Bangun II dengan <strong class="text-gray-900 font-semibold">{{ $activeRoomCount }} kamar siap huni</strong> untuk kebutuhan perjalanan dinas maupun kunjungan keluarga.
+                            Semua kamar kami berada di lantai satu, jadi keluar-masuk gampang tanpa tangga. Ada <strong class="text-gray-900 font-semibold">{{ $activeRoomCount }} kamar siap pakai</strong> di Kota Bangun II untuk tamu dinas, pekerja lapangan, maupun keluarga.
                         </p>
                         @if($shortDescription)
                             <p>{{ $shortDescription }}</p>
@@ -433,20 +484,20 @@
 
                 <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     <div class="bg-white/95 border border-sand-200/90 p-4 sm:p-5 rounded-xl shadow-[0_2px_10px_-4px_rgba(9,29,18,0.06)]">
-                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Resepsionis Siaga</h3>
-                        <p class="text-sm text-gray-600 leading-relaxed">Staf di lokasi siap membantu proses kedatangan dan kebutuhan menginap Anda.</p>
+                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Resepsionis Mudah Dihubungi</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">Staf ada di lokasi untuk bantu saat datang maupun kalau butuh apa-apa selama menginap.</p>
                     </div>
                     <div class="bg-white/95 border border-sand-200/90 p-4 sm:p-5 rounded-xl shadow-[0_2px_10px_-4px_rgba(9,29,18,0.06)]">
-                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Akses Nyaman</h3>
-                        <p class="text-sm text-gray-600 leading-relaxed">Lingkungan kamar praktis tanpa tangga, nyaman bagi orang tua dan keluarga.</p>
+                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Semua di Lantai Satu</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">Tanpa tangga, praktis saat bawa koper atau menginap bareng orang tua dan anak.</p>
                     </div>
                     <div class="bg-white/95 border border-sand-200/90 p-4 sm:p-5 rounded-xl shadow-[0_2px_10px_-4px_rgba(9,29,18,0.06)]">
-                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Pemesanan Jelas</h3>
-                        <p class="text-sm text-gray-600 leading-relaxed">Tarif malam dan ketersediaan kamar langsung terlihat sebelum pembayaran.</p>
+                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Harga Jelas di Awal</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">Tarif per malam dan kamar yang kosong langsung terlihat sebelum bayar.</p>
                     </div>
                     <div class="bg-white/95 border border-sand-200/90 p-4 sm:p-5 rounded-xl shadow-[0_2px_10px_-4px_rgba(9,29,18,0.06)]">
-                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Kota Bangun II</h3>
-                        <p class="text-sm text-gray-600 leading-relaxed">Lokasi tenang dengan halaman parkir kendaraan tepat di area penginapan.</p>
+                        <h3 class="font-semibold text-gray-900 text-sm mb-1">Parkir di Halaman</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">Halaman parkir langsung di area penginapan, aman untuk mobil maupun motor.</p>
                     </div>
                 </div>
             </div>
@@ -494,13 +545,17 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
                 @if($policy)
                 <div class="{{ (isset($faqs) && $faqs->isNotEmpty()) ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white border border-sand-200/95 rounded-2xl p-5 sm:p-6 shadow-[0_4px_16px_-8px_rgba(9,29,18,0.07)]">
-                    <h2 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mb-1.5">Informasi Penting</h2>
-                    <p class="text-sm text-gray-500 mb-3">Ringkasan tata tertib sebelum Anda memesan.</p>
-                    <p class="text-sm text-gray-600 leading-relaxed line-clamp-5">
-                        {{ \Illuminate\Support\Str::limit(trim(preg_replace('/#+\s*/', '', strip_tags($policy->content))), 320) }}
+                    <h2 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mb-2">Aturan Menginap</h2>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        @if($checkInTime)
+                            Check-in mulai jam {{ \App\Support\StayTimes::formatDot($checkInTime) }} WITA dan check-out paling lambat jam {{ \App\Support\StayTimes::formatDot($checkOutTime) }} WITA.
+                        @else
+                            Check-in fleksibel kapan saja asal kamar siap, dan check-out paling lambat jam {{ \App\Support\StayTimes::formatDot($checkOutTime) }} WITA.
+                        @endif
+                        Tidak perlu menunjukkan kartu identitas saat datang.
                     </p>
                     <a href="{{ route('policy') }}" class="inline-flex items-center mt-3 py-2 min-h-[44px] text-sm text-primary-700 hover:text-primary-800 hover:underline underline-offset-4 font-semibold">
-                        Lihat Kebijakan Lengkap
+                        Baca aturan selengkapnya
                         <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </a>
                 </div>
@@ -540,8 +595,8 @@
                 <span class="w-5 h-[1.5px] bg-earth-300 shrink-0" aria-hidden="true"></span>
                 <span class="text-xs font-semibold uppercase tracking-[0.14em] text-[#f3dfc1]">Bantuan Langsung</span>
             </div>
-            <h2 class="font-display text-xl sm:text-2xl font-semibold text-sand-50">Butuh bantuan sebelum memesan?</h2>
-            <p class="text-sand-100/85 text-sm sm:text-base mt-1.5 leading-relaxed">Hubungi resepsionis kami langsung melalui WhatsApp untuk menanyakan kamar atau jadwal kedatangan.</p>
+            <h2 class="font-display text-xl sm:text-2xl font-semibold text-sand-50">Mau tanya dulu sebelum pesan?</h2>
+            <p class="text-sand-100/85 text-sm sm:text-base mt-1.5 leading-relaxed">Langsung chat resepsionis lewat WhatsApp kalau mau cek kamar kosong, tanya arah jalan, atau datang malam.</p>
         </div>
         <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer"
            class="shrink-0 inline-flex items-center justify-center w-full sm:w-auto min-h-[46px] px-6 py-3 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-500 shadow-[0_10px_26px_-8px_rgba(22,163,74,0.6)] active:scale-[0.98] transition">

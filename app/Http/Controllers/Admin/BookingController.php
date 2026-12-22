@@ -10,6 +10,7 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingStatusHistory;
 use App\Models\Room;
+use App\Models\User;
 use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,16 +87,30 @@ class BookingController extends Controller
             'base_price' => $r->roomType->base_price,
             'capacity' => $r->roomType->capacity,
         ])->values();
-        return view('admin.bookings.create', compact('rooms', 'sources', 'roomsJson'));
+        $membersJson = User::query()
+            ->select(['id', 'name', 'email', 'whatsapp'])
+            ->orderBy('name')
+            ->limit(250)
+            ->get()
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'whatsapp' => $u->whatsapp ?? '',
+            ])
+            ->values();
+
+        return view('admin.bookings.create', compact('rooms', 'sources', 'roomsJson', 'membersJson'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'room_id' => ['required', 'exists:rooms,id'],
             'check_in' => ['required', 'date'],
             'check_out' => ['required', 'date', 'after:check_in'],
-            'guest_count' => ['required', 'integer', 'min:1'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:20'],
             'guest_name' => ['required', 'string', 'max:150'],
             'guest_email' => ['nullable', 'email'],
             'guest_whatsapp' => ['required', 'string', 'max:32'],
@@ -105,6 +120,12 @@ class BookingController extends Controller
             'internal_notes' => ['nullable', 'string'],
             'hold_minutes' => ['nullable', 'integer', 'min:1', 'max:10080'],
         ]);
+
+        if (\Carbon\Carbon::parse($validated['check_in'])->diffInDays(\Carbon\Carbon::parse($validated['check_out'])) > 365) {
+            return back()->withInput()->withErrors([
+                'check_out' => 'Durasi menginap maksimal 365 malam.',
+            ]);
+        }
 
         $admin = Auth::guard('admin')->user();
 
@@ -166,8 +187,8 @@ class BookingController extends Controller
                 metadata: ['reason' => $request->reason],
             );
 
-            // Release promotion and reverse loyalty inside the same transaction
-            app(\App\Services\PromotionService::class)->releaseForBooking($booking);
+            // Release promotion (including consumed on confirmed cancel) and reverse loyalty inside the same transaction
+            app(\App\Services\PromotionService::class)->releaseForBooking($booking, true);
             app(\App\Services\LoyaltyPointService::class)->reverseRedemptionForBooking($booking);
         });
 

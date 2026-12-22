@@ -39,13 +39,19 @@ class DashboardController extends Controller
         // Needs attention
         $needsAttention = Booking::where('needs_attention', true)->count();
 
-        // Room occupancy
+        // Room occupancy (count only active rooms so available rooms never go negative)
         $totalRooms = Room::where('is_active', true)->count();
-        $occupiedRooms = Booking::where('status', BookingStatus::CheckedIn->value)->count();
+        $occupiedRooms = min(
+            $totalRooms,
+            Booking::where('status', BookingStatus::CheckedIn->value)
+                ->whereHas('room', fn ($q) => $q->where('is_active', true))
+                ->count()
+        );
 
-        // Monthly revenue
+        // Monthly revenue (exclude cancelled/expired bookings, matching ReportController)
         $startOfMonth = $today->copy()->startOfMonth();
         $monthlyRevenue = Booking::where('payment_status', PaymentStatus::Paid->value)
+            ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::Expired->value])
             ->whereBetween('created_at', [$startOfMonth, now()])
             ->sum('total_amount');
 

@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
 @section('footer_class', 'pb-24 lg:pb-0')
-@section('scroll_top_bottom', 'bottom-24 lg:bottom-8')
+@section('scroll_top_bottom', 'bottom-[6.5rem] lg:bottom-8')
 
 @section('title', $roomType->name . ' — Penginapan Kelapa Sawit')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($roomType->description ?? 'Kamar ' . $roomType->name . ' di Penginapan Kelapa Sawit. Kapasitas hingga ' . $roomType->capacity . ' orang dengan fasilitas lengkap.'), 155))
@@ -12,7 +12,31 @@
 @endif
 
 @section('content')
-<div x-data="{ formInView: false }"
+<div x-data="{
+         formInView: false,
+         highlightForm: false,
+         highlightStartTimer: null,
+         highlightEndTimer: null,
+         focusBookingCard() {
+             const el = document.getElementById('form-pemesanan');
+             if (el) {
+                 el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+             }
+             this.triggerFormHighlight();
+         },
+         triggerFormHighlight(delayMs = 220, durationMs = 1900) {
+             clearTimeout(this.highlightStartTimer);
+             clearTimeout(this.highlightEndTimer);
+             this.highlightForm = false;
+             this.highlightStartTimer = setTimeout(() => {
+                 this.highlightForm = true;
+             }, delayMs);
+             this.highlightEndTimer = setTimeout(() => {
+                 this.highlightForm = false;
+             }, delayMs + durationMs);
+         }
+     }"
+     @click.document="if ($event.target.closest('a[href$=\'#form-pemesanan\']')) { triggerFormHighlight(220, 1900); }"
      x-init="
          $nextTick(() => {
              const el = document.getElementById('form-pemesanan');
@@ -21,6 +45,9 @@
                      formInView = entry.isIntersecting;
                  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
                  obs.observe(el);
+             }
+             if (window.location.hash === '#form-pemesanan') {
+                 triggerFormHighlight(350, 1800);
              }
          })
      ">
@@ -66,7 +93,7 @@
                     lightboxOpen: false,
                     isHovering: false,
                     touchStartX: 0,
-                    touchEndX: 0,
+                    touchStartY: 0,
                     nextImage(manual = false) {
                         this.activeImage = (this.activeImage + 1) % this.totalImages;
                         if (manual) this.resetAutoSlide();
@@ -84,6 +111,7 @@
                         this.startAutoSlide();
                     },
                     startAutoSlide() {
+                        this.stopAutoSlide();
                         if (this.totalImages > 1 && !this.lightboxOpen && !this.isHovering) {
                             this.autoSlideInterval = setInterval(() => this.nextImage(false), 4000);
                         }
@@ -91,6 +119,7 @@
                     stopAutoSlide() {
                         if (this.autoSlideInterval) {
                             clearInterval(this.autoSlideInterval);
+                            this.autoSlideInterval = null;
                         }
                     },
                     openLightbox() {
@@ -99,6 +128,7 @@
                         document.body.style.overflow = 'hidden';
                     },
                     closeLightbox() {
+                        if (!this.lightboxOpen) return;
                         this.lightboxOpen = false;
                         this.startAutoSlide();
                         document.body.style.overflow = '';
@@ -107,20 +137,23 @@
                  x-init="startAutoSlide()"
                  @mouseenter="isHovering = true; stopAutoSlide()"
                  @mouseleave="isHovering = false; startAutoSlide()"
-                 @touchstart="touchStartX = $event.touches[0].clientX; isHovering = true; stopAutoSlide()"
-                 @touchend="
-                    isHovering = false;
-                    startAutoSlide();
-                    touchEndX = $event.changedTouches[0].clientX;
-                    if (touchStartX - touchEndX > 45) nextImage(true);
-                    if (touchEndX - touchStartX > 45) prevImage(true);
-                 "
-                 @keydown.window.escape="closeLightbox()"
+                 @keydown.window.escape="if (lightboxOpen) closeLightbox()"
                  @keydown.window.arrow-right="if(lightboxOpen) nextImage(true)"
                  @keydown.window.arrow-left="if(lightboxOpen) prevImage(true)"
                  class="space-y-4">
                 
-                <div @click="openLightbox()" class="relative rounded-2xl overflow-hidden bg-gray-100 group shadow-sm border border-gray-100 cursor-zoom-in">
+                <div @click="openLightbox()"
+                     @touchstart.passive="touchStartX = $event.touches[0].clientX; touchStartY = $event.touches[0].clientY; isHovering = true; stopAutoSlide()"
+                     @touchend.passive="
+                        isHovering = false;
+                        startAutoSlide();
+                        const dx = touchStartX - $event.changedTouches[0].clientX;
+                        const dy = Math.abs(touchStartY - $event.changedTouches[0].clientY);
+                        if (totalImages > 1 && Math.abs(dx) > 45 && Math.abs(dx) > dy) {
+                            dx > 0 ? nextImage(true) : prevImage(true);
+                        }
+                     "
+                     class="relative rounded-2xl overflow-hidden bg-gray-100 group shadow-sm border border-gray-100 cursor-zoom-in">
                     @foreach($roomType->images as $index => $image)
                     <div x-show="activeImage === {{ $index }}"
                          x-transition:enter="transition ease-out duration-500"
@@ -132,8 +165,9 @@
                              {{ $index === 0 ? '' : 'loading=lazy' }}
                              decoding="{{ $index === 0 ? 'sync' : 'async' }}"
                              width="1920" height="1440"
-                             x-init="$nextTick(() => { if ($el.complete && $el.naturalWidth > 0) { $el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)'; } })"
+                             x-init="$nextTick(() => { if ($el.complete) { $el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)'; } })"
                              x-on:load="$el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)';"
+                             x-on:error="$el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)';"
                              style="filter: blur(10px); transform: scale(1.02); opacity: 0.2; transition: filter 0.5s ease, transform 0.5s ease, opacity 0.5s ease;"
                              class="w-full h-72 md:h-96 lg:h-[450px] object-cover">
                     </div>
@@ -168,8 +202,9 @@
                     @foreach($roomType->images as $index => $image)
                     <button @click="setImage({{ $index }})" class="flex-shrink-0 rounded-xl overflow-hidden border-2 transition-all duration-200 bg-gray-100" :class="activeImage === {{ $index }} ? 'border-primary-500 opacity-100 shadow-md ring-2 ring-primary-500/30' : 'border-transparent hover:border-gray-300 opacity-70 hover:opacity-100'">
                         <img src="{{ $image->thumb_url }}" alt="" loading="lazy" decoding="async" width="80" height="56"
-                             x-init="$nextTick(() => { if ($el.complete && $el.naturalWidth > 0) { $el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)'; } })"
+                             x-init="$nextTick(() => { if ($el.complete) { $el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)'; } })"
                              x-on:load="$el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)';"
+                             x-on:error="$el.style.filter='blur(0px)'; $el.style.opacity='1'; $el.style.transform='scale(1)';"
                              style="filter: blur(4px); transform: scale(1.02); opacity: 0.3; transition: filter 0.4s ease, transform 0.4s ease, opacity 0.4s ease;"
                              class="w-24 h-16 object-cover">
                     </button>
@@ -210,7 +245,8 @@
                              x-transition:enter="transition ease-out duration-300"
                              x-transition:enter-start="opacity-0 scale-95"
                              x-transition:enter-end="opacity-100 scale-100"
-                             src="{{ $image->large_url }}"
+                             :src="lightboxOpen ? @js($image->large_url) : ''"
+                             loading="lazy"
                              alt="{{ $image->alt_text ?? $roomType->name }}"
                              class="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
                              style="display: none;">
@@ -272,7 +308,7 @@
                         </div>
                     </div>
                     <a href="#form-pemesanan"
-                       @click.prevent="document.getElementById('form-pemesanan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                       @click.prevent="focusBookingCard()"
                        class="shrink-0 min-h-[44px] px-4 py-2.5 bg-primary-50 text-primary-700 text-sm font-bold rounded-xl border border-primary-200 hover:bg-primary-100 transition active:scale-[0.98] whitespace-nowrap inline-flex items-center gap-1 cursor-pointer">
                         <span>Pilih Tanggal</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
@@ -295,7 +331,7 @@
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                     @foreach($roomType->facilities as $facility)
                     <div class="flex items-center space-x-2 text-sm text-gray-700">
-                        <span class="text-primary-500">✓</span>
+                        <svg class="w-4 h-4 text-primary-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         <span>{{ $facility->name }}</span>
                     </div>
                     @endforeach
@@ -313,7 +349,7 @@
                     <div class="bg-gray-50 rounded-xl p-5 border border-gray-100">
                         <div class="flex items-start justify-between mb-3">
                             <div>
-                                <div class="font-semibold text-gray-900">{{ $review->user->name }}</div>
+                                <div class="font-semibold text-gray-900">{{ $review->user?->name ?? 'Tamu' }}</div>
                                 <div class="text-xs text-gray-500 mt-0.5">{{ $review->created_at->translatedFormat('d M Y') }}</div>
                             </div>
                             <div class="bg-white px-2 py-1 rounded border border-gray-200">
@@ -341,7 +377,10 @@
         {{-- Right: Info & CTA --}}
         <div>
             <div id="form-pemesanan"
-                 class="bg-white border-gray-100 border rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-5 sm:p-6 sticky top-24 space-y-4 scroll-mt-24">
+                 :class="highlightForm
+                     ? 'ring-2 ring-primary-600 ring-offset-2 border-primary-300 shadow-[0_12px_36px_-8px_rgba(22,163,74,0.28)] motion-safe:scale-[1.01]'
+                     : 'border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.06)]'"
+                 class="bg-white border rounded-2xl p-5 sm:p-6 sticky top-24 space-y-4 scroll-mt-24 transition-all duration-300">
                 {{-- Mobile Form Heading (avoid duplicating Room Header on mobile) --}}
                 <div class="lg:hidden">
                     <h2 class="text-lg font-bold text-gray-900">Cek Ketersediaan &amp; Pesan</h2>
@@ -386,54 +425,63 @@
                 </div>
 
                 {{-- Booking Form --}}
-                <form :action="buttonConfig.action" method="GET" class="space-y-4 lg:border-t lg:border-gray-100 lg:pt-4"
+                @php
+                    $rawQueryCheckIn = is_string(request('check_in')) ? request('check_in') : '';
+                    $rawQueryCheckOut = is_string(request('check_out')) ? request('check_out') : '';
+                    $defaultCheckIn = $rawQueryCheckIn !== '' ? $rawQueryCheckIn : date('Y-m-d');
+                    $defaultCheckOut = $rawQueryCheckOut !== '' ? $rawQueryCheckOut : date('Y-m-d', strtotime('+1 day'));
+                @endphp
+                <form action="{{ route('availability.search') }}" :action="buttonConfig.action" method="GET" class="space-y-4 lg:border-t lg:border-gray-100 lg:pt-4"
                       x-data="{
                           submitting: false,
-                          initialCheckIn: '{{ request('check_in', '') }}',
-                          initialCheckOut: '{{ request('check_out', '') }}',
-                          checkIn: '{{ request('check_in', date('Y-m-d')) }}',
-                          checkOut: '{{ request('check_out', date('Y-m-d', strtotime('+1 day'))) }}',
+                          initialCheckIn: @js($rawQueryCheckIn),
+                          initialCheckOut: @js($rawQueryCheckOut),
+                          checkIn: @js($defaultCheckIn),
+                          checkOut: @js($defaultCheckOut),
                           guestCount: {{ max(1, min(4, (int) request('guest_count', min(2, $roomType->capacity)))) }},
                           baseCapacity: {{ (int) $roomType->capacity }},
                           isAvailableForSearch: {{ isset($isAvailableForSearch) ? ($isAvailableForSearch ? 'true' : 'false') : 'null' }},
+                          checkoutUrl: @js(route('booking.checkout')),
+                          searchUrl: @js(route('availability.search')),
                           error: '',
                           get isDateModified() {
                               if (!this.initialCheckIn) return true;
                               return this.checkIn !== this.initialCheckIn || this.checkOut !== this.initialCheckOut;
                           },
+                          get minCheckOut() {
+                              if (!this.checkIn) return @js(date('Y-m-d', strtotime('+1 day')));
+                              const next = new Date(this.checkIn + 'T00:00:00');
+                              if (Number.isNaN(next.getTime())) return @js(date('Y-m-d', strtotime('+1 day')));
+                              next.setDate(next.getDate() + 1);
+                              return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+                          },
                           get buttonConfig() {
                               if (!this.isDateModified && this.isAvailableForSearch === true) {
-                                  return { 
-                                      text: 'Lanjut Isi Data Pemesanan', 
-                                      action: '{{ route('booking.checkout') }}', 
+                                  return {
+                                      text: 'Lanjut Isi Data Pemesanan',
+                                      action: this.checkoutUrl,
                                       disabled: false,
                                       class: 'bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-60'
                                   };
                               }
                               if (!this.isDateModified && this.isAvailableForSearch === false) {
-                                  return { 
-                                      text: 'Kamar Tidak Tersedia', 
-                                      action: 'javascript:void(0)', 
+                                  return {
+                                      text: 'Kamar Tidak Tersedia',
+                                      action: this.searchUrl,
                                       disabled: true,
                                       class: 'bg-gray-200 text-gray-500 cursor-not-allowed'
                                   };
                               }
-                              return { 
-                                  text: 'Cek Ketersediaan', 
-                                  action: '{{ route('availability.search') }}', 
+                              return {
+                                  text: 'Cek Ketersediaan',
+                                  action: this.searchUrl,
                                   disabled: false,
                                   class: 'bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-60'
                               };
                           },
                           adjustCheckOut() {
                               if (!this.checkIn) return;
-                              const next = new Date(this.checkIn + 'T00:00:00');
-                              if (Number.isNaN(next.getTime())) return;
-                              next.setDate(next.getDate() + 1);
-                              const y = next.getFullYear();
-                              const m = String(next.getMonth() + 1).padStart(2, '0');
-                              const d = String(next.getDate()).padStart(2, '0');
-                              const minOut = `${y}-${m}-${d}`;
+                              const minOut = this.minCheckOut;
                               if (!this.checkOut || this.checkOut <= this.checkIn) {
                                   this.checkOut = minOut;
                               }
@@ -442,21 +490,23 @@
                           decrementGuest() { if (this.guestCount > 1) this.guestCount--; }
                       }"
                       @submit.prevent="
+                          if (submitting) return;
                           error = '';
                           if (!checkIn) { error = 'Pilih tanggal check-in terlebih dahulu.'; return; }
                           if (!checkOut) { error = 'Pilih tanggal check-out terlebih dahulu.'; return; }
                           if (checkOut <= checkIn) { error = 'Tanggal check-out harus setelah tanggal check-in.'; return; }
                           if (buttonConfig.disabled) return;
                           submitting = true;
-                          $el.submit();
+                          $el.action = buttonConfig.action;
+                          window.pksSubmit($el);
                       "
                       @pageshow.window="submitting = false"
                       x-init="$watch('checkIn', () => adjustCheckOut())">
                       
-                    <template x-if="buttonConfig.action === '{{ route('booking.checkout') }}'">
+                    <template x-if="buttonConfig.action === checkoutUrl">
                         <input type="hidden" name="room_type_id" value="{{ $roomType->id }}">
                     </template>
-                    <template x-if="buttonConfig.action !== '{{ route('booking.checkout') }}'">
+                    <template x-if="buttonConfig.action !== checkoutUrl">
                         <input type="hidden" name="room_type" value="{{ $roomType->slug }}">
                     </template>
 
@@ -477,7 +527,7 @@
                     </div>
                     <div>
                         <label for="room_check_out" class="block text-sm font-medium text-gray-700 mb-1.5">Tanggal Check-out <span class="text-red-500">*</span></label>
-                        <input type="date" id="room_check_out" name="check_out" :min="checkIn || '{{ date('Y-m-d', strtotime('+1 day')) }}'" required
+                        <input type="date" id="room_check_out" name="check_out" :min="minCheckOut" required
                                x-model="checkOut"
                                class="w-full min-h-[44px] py-2.5 px-3.5 border-gray-300 rounded-xl text-base sm:text-sm shadow-xs focus:ring-primary-500 focus:border-primary-500">
                     </div>
@@ -507,7 +557,7 @@
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
                         <span x-show="!submitting" x-text="buttonConfig.text"></span>
-                        <span x-show="submitting" x-cloak x-text="buttonConfig.action === '{{ route('booking.checkout') }}' ? 'Memproses...' : 'Mencari...'"></span>
+                        <span x-show="submitting" x-cloak x-text="buttonConfig.action === checkoutUrl ? 'Memproses...' : 'Mencari...'"></span>
                     </button>
                 </form>
             </div>
@@ -524,7 +574,7 @@
      x-transition:leave="transition ease-in duration-200 transform"
      x-transition:leave-start="translate-y-0 opacity-100"
      x-transition:leave-end="translate-y-full opacity-0"
-     class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200/80 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+     class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200/80 px-4 pt-2.5 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
     <div class="flex items-center justify-between gap-3 max-w-md mx-auto">
         <div class="min-w-0 flex-1">
             <p class="text-xs font-medium text-gray-500 truncate">Harga per malam</p>
@@ -534,7 +584,7 @@
             </div>
         </div>
         <a href="#form-pemesanan"
-           @click.prevent="document.getElementById('form-pemesanan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+           @click.prevent="focusBookingCard()"
            class="shrink-0 min-h-[44px] px-4 py-2.5 bg-primary-600 text-white rounded-xl font-bold text-sm hover:bg-primary-700 active:scale-[0.98] shadow-md shadow-primary-600/25 transition-all inline-flex items-center gap-1.5 whitespace-nowrap">
             <span>Pilih Tanggal</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>

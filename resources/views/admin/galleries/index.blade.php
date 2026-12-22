@@ -72,14 +72,15 @@
         <div class="flex items-center justify-between mb-3">
             <div>
                 <h2 class="text-base font-bold text-gray-900">Unggah Foto Baru ke Galeri</h2>
-                <p class="text-xs text-gray-500 mt-0.5">Maksimal 20 foto sekaligus. Format: JPG, PNG, WEBP (otomatis dikompres & dibuat versi WebP).</p>
+                <p class="text-xs text-gray-500 mt-0.5">Maksimal 20 foto sekaligus (JPG, PNG, WEBP).</p>
             </div>
-            <button @click="uploadOpen = false" class="text-gray-400 hover:text-gray-600 text-sm">✕ Tutup</button>
+            <button @click="uploadOpen = false" class="text-gray-400 hover:text-gray-600 text-sm">Tutup</button>
         </div>
 
         <form action="{{ route('admin.galleries.store') }}" method="POST" class="space-y-4"
               x-data="{ submitting: false }"
-              @submit="if(submitting) event.preventDefault(); else submitting = true;">
+              @submit="if(submitting) $event.preventDefault(); else submitting = true;"
+              @pageshow.window="submitting = false">
             @csrf
 
             <x-image-uploader 
@@ -90,7 +91,7 @@
                 :max-files="20" 
                 :max-size-mb="15" 
                 label="Pilih atau Seret Foto ke Sini"
-                hint="Dapat memilih banyak foto sekaligus. Resolusi tinggi otomatis dioptimalkan." />
+                hint="Maksimal 20 foto sekaligus." />
 
             {{-- Optional Default Title & Alt --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
@@ -98,18 +99,15 @@
                     <label for="upload_title" class="block text-xs font-medium text-gray-700 mb-1">
                         Judul Default (opsional)
                     </label>
-                    <input type="text" name="title" id="upload_title"
-                           class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500 placeholder-gray-400"
-                           placeholder="Contoh: Kamar Deluxe, Area Parkir, Lobi">
-                    <p class="text-[11px] text-gray-400 mt-1">Dapat diedit lagi per-foto setelah diunggah.</p>
+                    <input type="text" name="title" id="upload_title" placeholder="Misal: Kamar King Bed atau Halaman Parkir"
+                           class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500 placeholder-gray-400">
                 </div>
                 <div>
                     <label for="upload_alt_text" class="block text-xs font-medium text-gray-700 mb-1">
                         Keterangan / Teks Aksesibilitas (opsional)
                     </label>
-                    <input type="text" name="alt_text" id="upload_alt_text"
-                           class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500 placeholder-gray-400"
-                           placeholder="Deskripsi singkat isi gambar">
+                    <input type="text" name="alt_text" id="upload_alt_text" placeholder="Deskripsi singkat isi foto"
+                           class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500 placeholder-gray-400">
                 </div>
             </div>
 
@@ -211,9 +209,9 @@
                         {{-- Status Pill --}}
                         <div class="absolute top-2.5 right-2.5">
                             @if($gallery->is_active)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white shadow-xs">Aktif</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-xs">Aktif</span>
                             @else
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-700 text-white shadow-xs">Nonaktif</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-700 text-white shadow-xs">Nonaktif</span>
                             @endif
                         </div>
 
@@ -288,8 +286,9 @@
                                     @if($index !== 0)
                                     <button type="button" @click="moveToTop({{ $gallery->id }})"
                                             title="Jadikan Foto Utama (#1)"
-                                            class="px-1.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold transition flex items-center gap-0.5">
-                                        ⭐ Utama
+                                            class="px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                        <span>Utama</span>
                                     </button>
                                     @endif
                                 </div>
@@ -351,7 +350,9 @@
                         <h3 class="text-base font-bold text-gray-900">Edit Judul & Keterangan Foto</h3>
                         <p class="text-xs text-gray-500">Teks ini akan tampil saat pengunjung melihat galeri foto.</p>
                     </div>
-                    <button @click="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-lg">✕</button>
+                    <button type="button" @click="closeEditModal()" class="text-gray-400 hover:text-gray-600 p-1" aria-label="Tutup">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
 
                 <form :action="editActionUrl" method="POST" class="p-6 space-y-4">
@@ -362,23 +363,21 @@
                         <img :src="editThumbUrl" alt="" class="w-16 h-12 object-cover rounded-lg border border-gray-200">
                         <div>
                             <p class="text-xs font-semibold text-gray-800">Foto Terpilih</p>
-                            <p class="text-[11px] text-gray-500">Keterangan yang jelas membantu calon tamu mengenali fasilitas Anda.</p>
                         </div>
                     </div>
 
                     {{-- Judul Input --}}
                     <div>
                         <label for="edit_title" class="block text-xs font-bold text-gray-700 mb-1">Judul Foto</label>
-                        <input type="text" name="title" id="edit_title" x-model="editTitle"
-                               class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500"
-                               placeholder="Contoh: Tampak Depan Penginapan, Kamar Twin Bed, dll.">
+                        <input type="text" name="title" id="edit_title" x-model="editTitle" placeholder="Misal: Tampak Depan Penginapan"
+                               class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
 
                         {{-- Quick Preset Suggestions --}}
                         <div class="mt-2 flex flex-wrap gap-1.5 items-center">
-                            <span class="text-[10px] text-gray-400">Rekomendasi Cepat:</span>
+                            <span class="text-xs text-gray-400">Rekomendasi Cepat:</span>
                             <template x-for="preset in ['Tampak Depan', 'Lobi Resepsionis', 'Kamar Twin Bed', 'Kamar Double Bed', 'Kamar Mandi Bersih', 'Area Parkir Luas', 'Fasilitas Mushola', 'Lorong & Kamar']" :key="preset">
                                 <button type="button" @click="editTitle = preset"
-                                        class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-primary-100 hover:text-primary-700 text-gray-600 text-[10px] transition">
+                                        class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-primary-100 hover:text-primary-700 text-gray-600 text-xs transition">
                                     + <span x-text="preset"></span>
                                 </button>
                             </template>
@@ -388,9 +387,8 @@
                     {{-- Alt Text / Deskripsi --}}
                     <div>
                         <label for="edit_alt" class="block text-xs font-bold text-gray-700 mb-1">Keterangan Tambahan / Deskripsi (Opsional)</label>
-                        <input type="text" name="alt_text" id="edit_alt" x-model="editAlt"
-                               class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500"
-                               placeholder="Deskripsi detail sudut atau keunggulan foto ini">
+                        <input type="text" name="alt_text" id="edit_alt" x-model="editAlt" placeholder="Keterangan singkat foto (opsional)"
+                               class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
                     </div>
 
                     {{-- Buttons --}}
@@ -421,7 +419,9 @@
                         <h3 class="text-base font-bold text-gray-900">Ganti File Foto</h3>
                         <p class="text-xs text-gray-500">Ganti file gambar ini dengan foto baru tanpa menghapus posisi dan judulnya.</p>
                     </div>
-                    <button @click="closeReplaceModal()" class="text-gray-400 hover:text-gray-600 text-lg">✕</button>
+                    <button type="button" @click="closeReplaceModal()" class="text-gray-400 hover:text-gray-600 p-1" aria-label="Tutup">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
 
                 <form :action="replaceActionUrl" method="POST" class="p-6 space-y-4"
@@ -459,10 +459,10 @@
                     {{-- File Input (auto-compress & AJAX upload) --}}
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1.5">Pilih Foto Pengganti <span class="text-red-500">*</span></label>
-                        <input type="file" x-ref="replaceFileInput" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,image/*"
+                        <input type="file" x-ref="replaceFileInput" accept="image/jpeg,image/png,image/webp"
                                @change="handleFileChange($event)"
                                class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 file:cursor-pointer border border-gray-200 rounded-xl p-1.5">
-                        <p class="text-[11px] text-gray-400 mt-1">Format: JPG, PNG, WEBP, AVIF (hingga 30 MB). Otomatis dikompres ke WebP &lt; 800 KB.</p>
+                        <p class="text-[11px] text-gray-400 mt-1">Format: JPG, PNG, atau WEBP (maks. {{ config('image.upload_max_mb', 15) }} MB). Otomatis dikompres ke WebP &lt; 800 KB.</p>
 
                         <div x-show="replaceStatus === 'compressing' || replaceStatus === 'uploading'" x-cloak
                              class="mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
@@ -487,8 +487,8 @@
                     {{-- Title (Optional update) --}}
                     <div>
                         <label for="replace_title" class="block text-xs font-bold text-gray-700 mb-1">Judul Foto (bisa disesuaikan)</label>
-                        <input type="text" name="title" id="replace_title" x-model="replaceTitle"
-                               class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500">
+                        <input type="text" name="title" id="replace_title" x-model="replaceTitle" placeholder="Judul foto baru"
+                               class="w-full rounded-xl border-gray-200 text-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
                     </div>
 
                     {{-- Buttons --}}
@@ -734,6 +734,10 @@ function galleryManager() {
         },
 
         swapOrder(id, direction) {
+            if ((this.searchQuery && this.searchQuery.trim() !== '') || (this.filterStatus && this.filterStatus !== 'all')) {
+                window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'warning', message: 'Reset filter/pencarian terlebih dahulu sebelum mengubah urutan foto.' }}));
+                return;
+            }
             const cards = [...this.$refs.galleryGrid.querySelectorAll('[data-id]')];
             const ids = cards.map(c => parseInt(c.dataset.id));
             const idx = ids.indexOf(id);

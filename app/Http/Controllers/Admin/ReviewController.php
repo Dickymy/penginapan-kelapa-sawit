@@ -20,7 +20,7 @@ class ReviewController extends Controller
             }
         }
 
-        $reviews = $query->paginate(20);
+        $reviews = $query->paginate(20)->withQueryString();
         return view('admin.reviews.index', compact('reviews'));
     }
 

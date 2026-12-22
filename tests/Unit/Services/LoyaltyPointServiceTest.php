@@ -109,32 +109,32 @@ class LoyaltyPointServiceTest extends TestCase
 
     public function test_earn_poin_setelah_booking_completed(): void
     {
-        // 300.000 / 1.000 = 300 poin
+        // 300.000 * 5% = 15.000 poin (= Rp15.000)
         $booking = $this->makeBooking([
             'eligible_loyalty_amount' => 300_000,
         ]);
 
         $this->service->awardForCompletedBooking($booking);
 
-        $this->assertEquals(300, $this->service->getBalance($this->user));
+        $this->assertEquals(15_000, $this->service->getBalance($this->user));
 
         $tx = LoyaltyTransaction::where('user_id', $this->user->id)
             ->where('type', LoyaltyTransactionType::Earn->value)
             ->first();
 
         $this->assertNotNull($tx);
-        $this->assertEquals(300, $tx->points);
-        $this->assertEquals(300, $tx->remaining_points);
+        $this->assertEquals(15_000, $tx->points);
+        $this->assertEquals(15_000, $tx->remaining_points);
         $this->assertNotNull($tx->expires_at);
         $this->assertEquals($booking->id, $tx->booking_id);
     }
 
     public function test_earn_sesuai_formula_floor(): void
     {
-        // 1.599 / 1.000 = floor(1.599) = 1 poin
+        // 1.599 * 5% = floor(79.95) = 79 poin
         $booking = $this->makeBooking(['eligible_loyalty_amount' => 1_599]);
         $this->service->awardForCompletedBooking($booking);
-        $this->assertEquals(1, $this->service->getBalance($this->user));
+        $this->assertEquals(79, $this->service->getBalance($this->user));
     }
 
     public function test_earn_tidak_diberikan_jika_bukan_completed(): void
@@ -192,8 +192,8 @@ class LoyaltyPointServiceTest extends TestCase
 
     public function test_earn_tidak_diberikan_jika_jumlah_nol(): void
     {
-        // eligible_loyalty_amount 500 < earn_divisor 1.000 → floor(0.5) = 0 poin
-        $booking = $this->makeBooking(['eligible_loyalty_amount' => 500]);
+        // eligible_loyalty_amount 19 * 5% = floor(0.95) = 0 poin
+        $booking = $this->makeBooking(['eligible_loyalty_amount' => 19]);
         $this->service->awardForCompletedBooking($booking);
         $this->assertEquals(0, $this->service->getBalance($this->user));
     }
@@ -216,7 +216,7 @@ class LoyaltyPointServiceTest extends TestCase
             ->count();
 
         $this->assertEquals(1, $count);
-        $this->assertEquals(300, $this->service->getBalance($this->user));
+        $this->assertEquals(15_000, $this->service->getBalance($this->user));
     }
 
     public function test_earn_idempotency_setelah_cache_diupdate(): void
@@ -228,7 +228,7 @@ class LoyaltyPointServiceTest extends TestCase
             $this->service->awardForCompletedBooking($booking);
         }
 
-        $this->assertEquals(1_000, $this->service->getBalance($this->user));
+        $this->assertEquals(50_000, $this->service->getBalance($this->user));
         $this->assertEquals(
             1,
             LoyaltyTransaction::where('booking_id', $booking->id)->count()
@@ -259,73 +259,73 @@ class LoyaltyPointServiceTest extends TestCase
 
     public function test_redeem_mengurangi_saldo(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
-        // Booking subtotal 1.000.000 → cap 20% = 200.000 = 4000 poin
-        // Kita redeem 200 poin = 200 * 50 = Rp10.000 (lebih kecil dari cap)
+        // Booking subtotal 1.000.000 → cap 20% = 200.000 poin
+        // Redeem 10.000 poin = 10.000 * Rp1 = Rp10.000
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
 
-        $this->assertEquals(300, $this->service->getBalance($this->user));
+        $this->assertEquals(15_000, $this->service->getBalance($this->user));
     }
 
     public function test_redeem_menghasilkan_diskon_yang_benar(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        // 200 poin * Rp50 = Rp10.000
-        $discount = $this->service->redeemForBooking($this->user, $booking, 200);
+        // 10.000 poin * Rp1 = Rp10.000
+        $discount = $this->service->redeemForBooking($this->user, $booking, 10_000);
 
         $this->assertEquals(10_000, $discount);
     }
 
     public function test_redeem_dibatasi_cap_20_persen_subtotal(): void
     {
-        $this->seedPoints(10_000);
-        $this->user->update(['loyalty_balance_cache' => 10_000]);
+        $this->seedPoints(50_000);
+        $this->user->update(['loyalty_balance_cache' => 50_000]);
 
-        // subtotal 100.000 → max 20% = 20.000 / 50 = 400 poin max
-        // Kita minta 1.000 poin, tapi di-cap ke 400
+        // subtotal 100.000 → max 20% = 20.000 poin (= Rp20.000)
+        // Kita minta 30.000 poin, tapi di-cap ke 20.000 poin
         $booking = $this->makeBooking([
             'subtotal' => 100_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $discount = $this->service->redeemForBooking($this->user, $booking, 1_000);
+        $discount = $this->service->redeemForBooking($this->user, $booking, 30_000);
 
         // Discount di-cap ke Rp20.000 (20% dari 100.000)
         $this->assertEquals(20_000, $discount);
 
-        // Poin yang terpotong = ceil(20.000 / 50) = 400
+        // Poin yang terpotong = 20.000 poin (1 poin = Rp1)
         $redeemTx = LoyaltyTransaction::where('type', LoyaltyTransactionType::Redeem->value)->first();
-        $this->assertEquals(-400, $redeemTx->points);
+        $this->assertEquals(-20_000, $redeemTx->points);
     }
 
     public function test_redeem_ditolak_jika_kurang_dari_minimum(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
         $booking = $this->makeBooking(['status' => BookingStatus::PendingPayment]);
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessageMatches('/minimum/i');
 
-        $this->service->redeemForBooking($this->user, $booking, 50); // min 100
+        $this->service->redeemForBooking($this->user, $booking, 4_999); // min 5.000
     }
 
     public function test_redeem_ditolak_jika_saldo_tidak_cukup(): void
     {
-        $this->seedPoints(50); // saldo hanya 50 poin
-        $this->user->update(['loyalty_balance_cache' => 50]);
+        $this->seedPoints(6_000); // saldo hanya 6.000 poin
+        $this->user->update(['loyalty_balance_cache' => 6_000]);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
@@ -335,7 +335,7 @@ class LoyaltyPointServiceTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessageMatches('/tidak mencukupi/i');
 
-        $this->service->redeemForBooking($this->user, $booking, 200); // butuh 200, punya 50
+        $this->service->redeemForBooking($this->user, $booking, 10_000); // butuh 10.000, punya 6.000
     }
 
     // -------------------------------------------------------------------------
@@ -348,9 +348,9 @@ class LoyaltyPointServiceTest extends TestCase
         $lotA = LoyaltyTransaction::create([
             'user_id' => $this->user->id,
             'type' => LoyaltyTransactionType::Earn->value,
-            'points' => 300,
-            'balance_after' => 300,
-            'remaining_points' => 300,
+            'points' => 15_000,
+            'balance_after' => 15_000,
+            'remaining_points' => 15_000,
             'description' => 'Lot A - expiry jauh',
             'expires_at' => now()->addMonths(18),
             'idempotency_key' => 'test:fifo:lot-a',
@@ -360,72 +360,72 @@ class LoyaltyPointServiceTest extends TestCase
         $lotB = LoyaltyTransaction::create([
             'user_id' => $this->user->id,
             'type' => LoyaltyTransactionType::Earn->value,
-            'points' => 300,
-            'balance_after' => 600,
-            'remaining_points' => 300,
+            'points' => 15_000,
+            'balance_after' => 30_000,
+            'remaining_points' => 15_000,
             'description' => 'Lot B - expiry dekat',
             'expires_at' => now()->addMonth(1),
             'idempotency_key' => 'test:fifo:lot-b',
         ]);
 
-        $this->user->update(['loyalty_balance_cache' => 600]);
+        $this->user->update(['loyalty_balance_cache' => 30_000]);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        // Redeem 200 poin — harus ambil dari lot B dulu (expiry terdekat)
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        // Redeem 10.000 poin — harus ambil dari lot B dulu (expiry terdekat)
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
 
         $lotB->refresh();
         $lotA->refresh();
 
-        $this->assertEquals(100, $lotB->remaining_points); // 300 - 200 = 100
-        $this->assertEquals(300, $lotA->remaining_points); // tidak tersentuh
+        $this->assertEquals(5_000, $lotB->remaining_points);  // 15.000 - 10.000 = 5.000
+        $this->assertEquals(15_000, $lotA->remaining_points); // tidak tersentuh
     }
 
     public function test_redeem_fifo_melintasi_dua_lot_jika_perlu(): void
     {
-        // Lot A: expiry dekat, hanya 100 poin
+        // Lot A: expiry dekat, hanya 5.000 poin
         $lotA = LoyaltyTransaction::create([
             'user_id' => $this->user->id,
             'type' => LoyaltyTransactionType::Earn->value,
-            'points' => 100,
-            'balance_after' => 100,
-            'remaining_points' => 100,
+            'points' => 5_000,
+            'balance_after' => 5_000,
+            'remaining_points' => 5_000,
             'description' => 'Lot A - expiry dekat',
             'expires_at' => now()->addMonth(1),
             'idempotency_key' => 'test:two-lots:lot-a',
         ]);
 
-        // Lot B: expiry jauh, 300 poin
+        // Lot B: expiry jauh, 15.000 poin
         $lotB = LoyaltyTransaction::create([
             'user_id' => $this->user->id,
             'type' => LoyaltyTransactionType::Earn->value,
-            'points' => 300,
-            'balance_after' => 400,
-            'remaining_points' => 300,
+            'points' => 15_000,
+            'balance_after' => 20_000,
+            'remaining_points' => 15_000,
             'description' => 'Lot B - expiry jauh',
             'expires_at' => now()->addMonths(18),
             'idempotency_key' => 'test:two-lots:lot-b',
         ]);
 
-        $this->user->update(['loyalty_balance_cache' => 400]);
+        $this->user->update(['loyalty_balance_cache' => 20_000]);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        // Redeem 250 poin → ambil semua 100 dari lotA, sisanya 150 dari lotB
-        $this->service->redeemForBooking($this->user, $booking, 250);
+        // Redeem 12.500 poin → ambil semua 5.000 dari lotA, sisanya 7.500 dari lotB
+        $this->service->redeemForBooking($this->user, $booking, 12_500);
 
         $lotA->refresh();
         $lotB->refresh();
 
-        $this->assertEquals(0, $lotA->remaining_points);   // habis
-        $this->assertEquals(150, $lotB->remaining_points); // 300 - 150
+        $this->assertEquals(0, $lotA->remaining_points);     // habis
+        $this->assertEquals(7_500, $lotB->remaining_points); // 15.000 - 7.500
 
         // Harus ada 2 alokasi
         $allocationCount = LoyaltyPointAllocation::count();
@@ -438,23 +438,23 @@ class LoyaltyPointServiceTest extends TestCase
 
     public function test_redeem_idempotency_tidak_ganda(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
         // Panggil kedua kali — harus diabaikan (idempotency key sama)
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
 
         $count = LoyaltyTransaction::where('user_id', $this->user->id)
             ->where('type', LoyaltyTransactionType::Redeem->value)
             ->count();
 
         $this->assertEquals(1, $count);
-        $this->assertEquals(300, $this->service->getBalance($this->user));
+        $this->assertEquals(15_000, $this->service->getBalance($this->user));
     }
 
     // -------------------------------------------------------------------------
@@ -463,51 +463,51 @@ class LoyaltyPointServiceTest extends TestCase
 
     public function test_reversal_mengembalikan_poin_ke_saldo(): void
     {
-        $lot = $this->seedPoints(500);
+        $lot = $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
-        $this->assertEquals(300, $this->service->getBalance($this->user));
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
+        $this->assertEquals(15_000, $this->service->getBalance($this->user));
 
         $this->service->reverseRedemptionForBooking($booking);
 
-        $this->assertEquals(500, $this->service->getBalance($this->user));
+        $this->assertEquals(25_000, $this->service->getBalance($this->user));
     }
 
     public function test_reversal_mengembalikan_remaining_points_ke_lot(): void
     {
-        $lot = $this->seedPoints(500);
+        $lot = $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
 
         $lot->refresh();
-        $this->assertEquals(300, $lot->remaining_points); // 500 - 200
+        $this->assertEquals(15_000, $lot->remaining_points); // 25.000 - 10.000
 
         $this->service->reverseRedemptionForBooking($booking);
 
         $lot->refresh();
-        $this->assertEquals(500, $lot->remaining_points); // dikembalikan penuh
+        $this->assertEquals(25_000, $lot->remaining_points); // dikembalikan penuh
     }
 
     public function test_reversal_membuat_transaksi_bertipe_reversal(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
         $this->service->reverseRedemptionForBooking($booking);
 
         $reversalTx = LoyaltyTransaction::where('user_id', $this->user->id)
@@ -516,26 +516,26 @@ class LoyaltyPointServiceTest extends TestCase
             ->first();
 
         $this->assertNotNull($reversalTx);
-        $this->assertEquals(200, $reversalTx->points);
+        $this->assertEquals(10_000, $reversalTx->points);
     }
 
     public function test_reversal_idempotency_tidak_ganda(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
 
         $this->service->reverseRedemptionForBooking($booking);
         $this->service->reverseRedemptionForBooking($booking); // duplikat
 
         $count = LoyaltyTransaction::where('type', LoyaltyTransactionType::Reversal->value)->count();
         $this->assertEquals(1, $count);
-        $this->assertEquals(500, $this->service->getBalance($this->user));
+        $this->assertEquals(25_000, $this->service->getBalance($this->user));
     }
 
     public function test_reversal_diabaikan_jika_tidak_ada_redeem(): void
@@ -702,39 +702,39 @@ class LoyaltyPointServiceTest extends TestCase
         $booking = $this->makeBooking(['eligible_loyalty_amount' => 500_000]);
         $this->service->awardForCompletedBooking($booking);
 
-        // Fresh query untuk bypass instance cache
+        // Fresh query untuk bypass instance cache (500.000 * 5% = 25.000 poin)
         $fresh = $this->user->fresh();
-        $this->assertEquals(500, $fresh->loyalty_balance_cache);
+        $this->assertEquals(25_000, $fresh->loyalty_balance_cache);
     }
 
     public function test_balance_cache_diupdate_setelah_redeem(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
 
         $fresh = $this->user->fresh();
-        $this->assertEquals(300, $fresh->loyalty_balance_cache);
+        $this->assertEquals(15_000, $fresh->loyalty_balance_cache);
     }
 
     public function test_balance_cache_diupdate_setelah_reversal(): void
     {
-        $this->seedPoints(500);
+        $this->seedPoints(25_000);
 
         $booking = $this->makeBooking([
             'subtotal' => 1_000_000,
             'status' => BookingStatus::PendingPayment,
         ]);
 
-        $this->service->redeemForBooking($this->user, $booking, 200);
+        $this->service->redeemForBooking($this->user, $booking, 10_000);
         $this->service->reverseRedemptionForBooking($booking);
 
         $fresh = $this->user->fresh();
-        $this->assertEquals(500, $fresh->loyalty_balance_cache);
+        $this->assertEquals(25_000, $fresh->loyalty_balance_cache);
     }
 }

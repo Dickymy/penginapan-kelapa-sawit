@@ -6,15 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Mail\BookingChangeResultMail;
 use App\Models\BookingChangeRequest;
 use App\Services\BookingChangeService;
+use App\Services\EmailDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class BookingChangeRequestController extends Controller
 {
     public function __construct(
-        private BookingChangeService $bookingChangeService
+        private BookingChangeService $bookingChangeService,
+        private EmailDispatcher $emailDispatcher,
     ) {}
 
     public function index()
@@ -31,7 +31,23 @@ class BookingChangeRequestController extends Controller
     {
         $bookingChangeRequest->load(['booking.room.roomType', 'user', 'processedByAdmin']);
 
-        return view('admin.booking-changes.show', compact('bookingChangeRequest'));
+        $adminCutoffWarning = null;
+        if ($bookingChangeRequest->status === 'pending' && $bookingChangeRequest->type !== 'cancellation' && $bookingChangeRequest->booking) {
+            $minDays = $this->bookingChangeService->changeMinDaysBeforeCheckIn();
+            $daysUntilCheckIn = (int) today()->startOfDay()->diffInDays(
+                $bookingChangeRequest->booking->check_in->copy()->startOfDay(),
+                false
+            );
+
+            if ($daysUntilCheckIn < 0) {
+                $adminCutoffWarning = 'Tanggal check-in booking asal sudah lewat. Pastikan keputusan ini sudah dikoordinasikan dengan tamu sebelum menyetujui.';
+            } elseif ($daysUntilCheckIn < $minDays) {
+                $label = $daysUntilCheckIn === 0 ? 'hari H check-in' : "H-{$daysUntilCheckIn} sebelum check-in";
+                $adminCutoffWarning = "Perhatian: jadwal check-in booking ini sudah memasuki {$label} (melewati batas pengajuan member H-{$minDays}). Anda tetap dapat menyetujui secara manual jika disepakati bersama tamu.";
+            }
+        }
+
+        return view('admin.booking-changes.show', compact('bookingChangeRequest', 'adminCutoffWarning'));
     }
 
     public function approve(Request $request, BookingChangeRequest $bookingChangeRequest)
@@ -45,16 +61,18 @@ class BookingChangeRequestController extends Controller
         try {
             $this->bookingChangeService->approveRequest($bookingChangeRequest, $adminId, $request->notes);
 
-            $recipientEmail = $bookingChangeRequest->user?->email ?? $bookingChangeRequest->booking?->guest_email;
+            $freshRequest = $bookingChangeRequest->fresh(['booking', 'user']);
+            $recipientEmail = $freshRequest->user?->email ?? $freshRequest->booking?->guest_email;
             if (filled($recipientEmail)) {
-                try {
-                    Mail::to($recipientEmail)->send(new BookingChangeResultMail($bookingChangeRequest->fresh(['booking', 'user'])));
-                } catch (\Throwable $mailError) {
-                    Log::warning('Gagal mengirim email hasil persetujuan ubah booking', [
-                        'request_id' => $bookingChangeRequest->id,
-                        'error' => $mailError->getMessage(),
-                    ]);
-                }
+                $this->emailDispatcher->sendOnce(
+                    type: 'booking_change_result',
+                    recipient: $recipientEmail,
+                    mailable: new BookingChangeResultMail($freshRequest),
+                    dedupeKey: "booking_change_result:{$freshRequest->id}:approved",
+                    booking: $freshRequest->booking,
+                    user: $freshRequest->user,
+                    metadata: ['change_request_id' => $freshRequest->id],
+                );
             }
 
             return back()->with('success', 'Pengajuan perubahan berhasil disetujui.');
@@ -74,16 +92,18 @@ class BookingChangeRequestController extends Controller
         try {
             $this->bookingChangeService->rejectRequest($bookingChangeRequest, $adminId, $request->notes);
 
-            $recipientEmail = $bookingChangeRequest->user?->email ?? $bookingChangeRequest->booking?->guest_email;
+            $freshRequest = $bookingChangeRequest->fresh(['booking', 'user']);
+            $recipientEmail = $freshRequest->user?->email ?? $freshRequest->booking?->guest_email;
             if (filled($recipientEmail)) {
-                try {
-                    Mail::to($recipientEmail)->send(new BookingChangeResultMail($bookingChangeRequest->fresh(['booking', 'user'])));
-                } catch (\Throwable $mailError) {
-                    Log::warning('Gagal mengirim email hasil penolakan ubah booking', [
-                        'request_id' => $bookingChangeRequest->id,
-                        'error' => $mailError->getMessage(),
-                    ]);
-                }
+                $this->emailDispatcher->sendOnce(
+                    type: 'booking_change_result',
+                    recipient: $recipientEmail,
+                    mailable: new BookingChangeResultMail($freshRequest),
+                    dedupeKey: "booking_change_result:{$freshRequest->id}:rejected",
+                    booking: $freshRequest->booking,
+                    user: $freshRequest->user,
+                    metadata: ['change_request_id' => $freshRequest->id],
+                );
             }
 
             return back()->with('success', 'Pengajuan perubahan berhasil ditolak.');

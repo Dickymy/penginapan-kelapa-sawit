@@ -21,6 +21,11 @@ class InvoiceController extends Controller
 
         $hasAccess = $this->accessService->hasAccess($request, $booking);
 
+        // Fallback: allow valid cryptographically signed invoice download links (e.g., from payment email)
+        if (!$hasAccess && $request->hasValidSignature()) {
+            $hasAccess = true;
+        }
+
         // Fallback: check URL token for legacy/direct links from email
         if (!$hasAccess) {
             $token = $request->query('token');
@@ -29,10 +34,10 @@ class InvoiceController extends Controller
             }
         }
 
-        // Fallback: if logged-in user's email matches the booking guest email
+        // Fallback: if logged-in verified user's email matches the booking guest email
         if (!$hasAccess && auth()->check()) {
             $user = auth()->user();
-            if ($user->email && $booking->guest_email && strtolower($user->email) === strtolower($booking->guest_email)) {
+            if ($user->hasVerifiedEmail() && $user->email && $booking->guest_email && strtolower($user->email) === strtolower($booking->guest_email)) {
                 $hasAccess = true;
             }
         }

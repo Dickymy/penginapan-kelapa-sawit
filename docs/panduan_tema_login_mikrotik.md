@@ -214,8 +214,9 @@ Saat membuat atau merombak template MikroTik, variabel di bawah ini **TIDAK BOLE
 ```html
 <!-- Form Login MikroTik Wajib -->
 <form name="login" action="$(link-login-only)" method="post" $(if chap-id)onSubmit="return doLogin()"$(endif)>
-  <input type="hidden" name="dst" value="$(link-orig)" />
-  <input type="hidden" name="popup" value="true" />
+  <!-- Redirect otomatis ke website resmi setelah login berhasil -->
+  <input type="hidden" name="dst" value="https://penginapankelapasawit.biz.id" />
+  <input type="hidden" name="popup" value="false" />
 
   <!-- Input Username / Kode Voucher -->
   <input type="text" name="username" value="$(username)" placeholder="Kode Voucher / Username" required />
@@ -574,8 +575,8 @@ Berikut adalah file lengkap `login.html` modern siap pakai yang menggabungkan ba
 
     <!-- Form Login MikroTik -->
     <form name="login" action="$(link-login-only)" method="post" $(if chap-id)onSubmit="return doLogin()"$(endif)>
-      <input type="hidden" name="dst" value="$(link-orig)" />
-      <input type="hidden" name="popup" value="true" />
+      <input type="hidden" name="dst" value="https://penginapankelapasawit.biz.id" />
+      <input type="hidden" name="popup" value="false" />
 
       <div class="form-group" id="field-username">
         <label class="form-label" id="label-user">Kode Voucher Tamu</label>
@@ -640,7 +641,128 @@ Berikut adalah file lengkap `login.html` modern siap pakai yang menggabungkan ba
 
 ---
 
-## 6. Tips Integrasi ke Template MikroTik yang Sudah Ada
+## 6. Halaman Redirect Setelah Berhasil Terhubung (`alogin.html`)
+
+Agar **setiap tamu yang berhasil terhubung ke WiFi** (baik lewat form voucher, cookie, maupun MAC login) langsung diarahkan ke website resmi **https://penginapankelapasawit.biz.id**, ganti isi file `alogin.html` di folder hotspot MikroTik dengan kode berikut:
+
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="refresh" content="2; url=https://penginapankelapasawit.biz.id">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="-1">
+  <title>Terhubung — Penginapan Kelapa Sawit</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse 130% 90% at 50% -15%, #15803d 0%, #0d5427 35%, #052e16 70%, #021a0c 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      color: #111827;
+    }
+    .status-card {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 1.5rem;
+      padding: 2rem 1.75rem;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
+    .success-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1rem;
+      border-radius: 9999px;
+      background: #dcfce7;
+      color: #16a34a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      font-weight: 800;
+    }
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 0.4rem;
+    }
+    p {
+      font-size: 0.85rem;
+      color: #4b5563;
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+    }
+    .btn-primary {
+      display: block;
+      width: 100%;
+      padding: 0.85rem 1rem;
+      background: #16a34a;
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+    }
+    .btn-primary:hover {
+      background: #15803d;
+    }
+    .status-link {
+      display: inline-block;
+      margin-top: 1rem;
+      font-size: 0.78rem;
+      color: #6b7280;
+      text-decoration: underline;
+    }
+  </style>
+  <script>
+    function startRedirect() {
+      setTimeout(function () {
+        window.location.href = 'https://penginapankelapasawit.biz.id';
+      }, 1500);
+    }
+  </script>
+</head>
+<body onload="startRedirect()">
+  <div class="status-card">
+    <div class="success-icon">&#10003;</div>
+    <h1>WiFi Berhasil Terhubung</h1>
+    <p>Selamat datang di <strong>Penginapan Kelapa Sawit</strong>. Anda sedang diarahkan ke website resmi kami...</p>
+    <a class="btn-primary" href="https://penginapankelapasawit.biz.id">Buka penginapankelapasawit.biz.id</a>
+    <a class="status-link" href="$(link-status)">Lihat Status Koneksi WiFi</a>
+  </div>
+</body>
+</html>
+```
+
+### Cara Memasang di Router MikroTik (WinBox)
+1. Pastikan file `login.html` dan `alogin.html` sudah disimpan di komputer Anda.
+2. Buka **WinBox** → menu **Files**, lalu buka folder **`hotspot/`** atau **`flash/hotspot/`** (sesuai `HTML Directory` di **IP → Hotspot → Server Profiles**).
+3. Backup `login.html` dan `alogin.html` yang lama (drag ke komputer Anda), lalu drag-and-drop file `login.html` dan `alogin.html` yang baru ke folder tersebut untuk menimpanya.
+4. *(Opsional tapi disarankan)* Tambahkan domain ke **Walled Garden** agar halaman dapat dimuat lancar di browser captive portal HP:
+   - Buka **IP → Hotspot → Walled Garden → `+`**
+   - **Action:** `allow`
+   - **Dst. Host:** `*penginapankelapasawit.biz.id`
+
+> **Catatan perangkat HP (Android/iOS):** Beberapa HP menutup jendela pop-up Captive Portal otomatis begitu internet terdeteksi. Menggunakan kombinasi `dst` pada `login.html` + redirect cepat di `alogin.html` + tombol manual memastikan tamu tetap bisa langsung membuka `https://penginapankelapasawit.biz.id`.
+
+---
+
+## 7. Tips Integrasi ke Template MikroTik yang Sudah Ada
 
 Jika Anda sudah memiliki template MikroTik yang sedang dipakai:
 1. **Ganti Bagian `<style>`:** Salin bagian CSS `.hero-bg-container`, `.bg-gradient-base`, `.bg-canopy-glow`, `.palm-frond-left`, `.palm-frond-right`, dan animasi `@keyframes` ke file CSS template Anda.

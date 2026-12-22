@@ -43,16 +43,23 @@ class RoomController extends Controller
 
         $isAvailableForSearch = null;
         $request = request();
-        if ($request->has(['check_in', 'check_out'])) {
+        $rawCheckIn = $request->query('check_in');
+        $rawCheckOut = $request->query('check_out');
+        if (is_string($rawCheckIn) && is_string($rawCheckOut) && $rawCheckIn !== '' && $rawCheckOut !== '') {
             try {
-                $checkIn = Carbon::parse($request->check_in);
-                $checkOut = Carbon::parse($request->check_out);
-                if ($checkIn->isValid() && $checkOut->isValid() && $checkOut->isAfter($checkIn)) {
+                $checkIn = Carbon::parse($rawCheckIn)->startOfDay();
+                $checkOut = Carbon::parse($rawCheckOut)->startOfDay();
+                if ($checkIn->isValid()
+                    && $checkOut->isValid()
+                    && ! $checkIn->lt(today())
+                    && $checkOut->isAfter($checkIn)
+                    && $checkIn->diffInDays($checkOut) <= 90
+                ) {
                     $availableRooms = $this->availability->findAvailableRooms($roomType->id, $checkIn, $checkOut);
                     $isAvailableForSearch = $availableRooms->isNotEmpty();
                 }
-            } catch (\Exception $e) {
-                // Ignore parsing errors
+            } catch (\Throwable $e) {
+                // Ignore invalid date query params
             }
         }
 

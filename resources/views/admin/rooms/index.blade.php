@@ -81,7 +81,7 @@
                         {{ $room->status->label() }}
                     </x-badge>
                     @if(!$room->is_active)
-                        <span class="text-[10px] text-gray-400">(Nonaktif)</span>
+                        <span class="text-xs text-gray-400">(Nonaktif)</span>
                     @endif
                 </div>
             </div>

@@ -39,9 +39,9 @@
 
 <x-page-header
     variant="image"
-    eyebrow="Akomodasi"
-    title="Tipe Kamar Kami"
-    subtitle="Kamar satu lantai yang bersih dan tenang di Kota Bangun II. Pilih tipe kamar sesuai kapasitas tamu dan kebutuhan istirahat Anda."
+    eyebrow="Kamar Kami"
+    title="Pilihan Tipe Kamar"
+    subtitle="Semua kamar berada di lantai satu di Kota Bangun II. Tinggal pilih ukuran tempat tidur dan kapasitas tamu yang pas."
     :image="$roomsBanner"
     :breadcrumbs="[['label' => 'Kamar']]"
 />
@@ -80,7 +80,7 @@
                 <label for="sort_rooms" class="text-sm text-gray-600 font-medium shrink-0">Urutkan:</label>
                 <select id="sort_rooms"
                         x-model="sortBy"
-                        class="flex-1 sm:flex-none sm:min-w-[190px] min-h-[44px] py-2.5 px-3.5 rounded-xl border-gray-300 text-base sm:text-sm text-gray-800 bg-white focus:ring-primary-500 focus:border-primary-500 shadow-xs">
+                        class="flex-1 sm:flex-none sm:min-w-[190px] min-h-[44px] py-2.5 pl-3.5 pr-10 rounded-xl border-gray-300 text-base sm:text-sm text-gray-800 bg-white focus:ring-primary-500 focus:border-primary-500 shadow-xs">
                     <option value="default">Rekomendasi</option>
                     <option value="price_desc">Harga Tertinggi</option>
                     <option value="price_asc">Harga Terendah</option>
@@ -95,16 +95,18 @@
 
                     {{-- In-Card Carousel (Touch-Swipe + Visible Mobile Arrows + Tappable Image Link) --}}
                     <div class="lg:w-80 xl:w-96 flex-shrink-0 relative overflow-hidden bg-gray-100 group/carousel"
-                         x-data="{ activeSlide: 0, touchStartX: 0,
+                         x-data="{ activeSlide: 0, touchStartX: 0, touchStartY: 0,
                                    next() { this.activeSlide = this.activeSlide === type.images.length - 1 ? 0 : this.activeSlide + 1; },
                                    prev() { this.activeSlide = this.activeSlide === 0 ? type.images.length - 1 : this.activeSlide - 1; }
                                  }"
-                         @touchstart.passive="touchStartX = $event.touches[0].clientX"
+                         @touchstart.passive="touchStartX = $event.touches[0].clientX; touchStartY = $event.touches[0].clientY"
                          @touchend.passive="
                              if (type.images.length > 1) {
                                  const dx = touchStartX - $event.changedTouches[0].clientX;
-                                 if (dx > 40) next();
-                                 if (dx < -40) prev();
+                                 const dy = Math.abs(touchStartY - $event.changedTouches[0].clientY);
+                                 if (Math.abs(dx) > 40 && Math.abs(dx) > dy) {
+                                     dx > 0 ? next() : prev();
+                                 }
                              }
                          ">
                         <template x-if="type.images && type.images.length > 0">

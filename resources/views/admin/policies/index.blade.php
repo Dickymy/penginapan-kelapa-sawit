@@ -43,7 +43,7 @@
                 <td class="px-5 py-4">
                     @if($policy->is_current)
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
-                            &check; Aktif di Publik
+                            Aktif di Publik
                         </span>
                     @else
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">

@@ -15,7 +15,7 @@ class FaqSeeder extends Seeder
         $faqs = [
             [
                 'question' => 'Jam berapa waktu check-in dan check-out?',
-                'answer' => 'Waktu standar check-in kami adalah mulai pukul 14:00 WITA, dan waktu check-out maksimal pukul 12:00 WITA. Jika Anda membutuhkan early check-in atau late check-out, harap hubungi kami sebelumnya (tergantung ketersediaan kamar).',
+                'answer' => 'Check-in bebas, bisa datang kapan saja asal kamar sudah siap (kabari kami lewat WhatsApp sebelum tiba). Check-out paling lambat jam 13.00 WITA. Jika perlu pulang lebih sore, tanyakan dulu ke kami.',
                 'category' => 'Pemesanan',
                 'sort_order' => 1,
             ],
@@ -42,11 +42,26 @@ class FaqSeeder extends Seeder
                 'answer' => 'Pembatalan dapat dilakukan tanpa biaya jika dilakukan maksimal H-2 sebelum tanggal check-in. Pembatalan setelah itu atau No-Show akan dikenakan biaya 1 malam pertama.',
                 'category' => 'Kebijakan',
                 'sort_order' => 5,
-            ]
+            ],
+            [
+                'question' => 'Bagaimana cara kerja poin member?',
+                'answer' => 'Setiap kali selesai menginap sebagai member, Anda otomatis mendapat poin sebesar 5% dari total pembayaran. Nilai poin setara Rupiah dan berlaku selama 18 bulan.',
+                'category' => 'Poin Loyalitas',
+                'sort_order' => 6,
+            ],
+            [
+                'question' => 'Bagaimana cara memakai poin untuk potongan harga?',
+                'answer' => 'Poin bisa langsung dipakai di halaman checkout mulai dari 5.000 poin (Rp5.000), maksimal 20% dari harga kamar. Poin tidak bisa digabung dengan kode promo dalam satu pesanan.',
+                'category' => 'Poin Loyalitas',
+                'sort_order' => 7,
+            ],
         ];
 
         foreach ($faqs as $faq) {
-            \App\Models\Faq::create($faq);
+            \App\Models\Faq::firstOrCreate(
+                ['question' => $faq['question']],
+                $faq
+            );
         }
     }
 }

@@ -227,10 +227,18 @@
     </style>
 </head>
 <body>
+    @php
+        $propertyName = \App\Models\Setting::get('general', 'property_name', 'Penginapan Kelapa Sawit') ?: 'Penginapan Kelapa Sawit';
+        $propertyAddress = \App\Models\Setting::get('contact', 'address', 'Gunung Kelambu, SP 2, Kota Bangun II, Kutai Kartanegara, Kalimantan Timur 75561') ?: 'Gunung Kelambu, SP 2, Kota Bangun II, Kutai Kartanegara, Kalimantan Timur 75561';
+        $propertyPhone = \App\Models\Setting::get('contact', 'whatsapp', '') ?: '';
+        $propertyHost = parse_url(config('app.url', ''), PHP_URL_HOST) ?: 'penginapankelapasawit.biz.id';
+        $isPaid = $payment && $payment->isPaid();
+        $invoiceDate = $payment?->paid_at ?? $booking->created_at ?? now();
+    @endphp
     {{-- Watermark --}}
     <div class="watermark-container">
         <div class="watermark-text">
-            {{ $payment && $payment->status === 'paid' ? 'PAID / LUNAS' : 'CONFIRMED' }}
+            {{ $isPaid ? 'PAID / LUNAS' : 'CONFIRMED' }}
         </div>
     </div>
 
@@ -245,9 +253,9 @@
                 @endif
             </td>
             <td class="company-details" style="width: 50%;">
-                <h1>Penginapan Kelapa Sawit</h1>
-                <p>Gunung Kelambu. Sp 2, Kota Bangun Darat,<br>Kalimantan Timur, Indonesia 75561</p>
-                <p>Phone: 081350286635 | Web: kelapasawit.com</p>
+                <h1>{{ $propertyName }}</h1>
+                <p>{!! nl2br(e($propertyAddress)) !!}</p>
+                <p>@if($propertyPhone)WhatsApp: {{ $propertyPhone }} | @endif Web: {{ $propertyHost }}</p>
             </td>
         </tr>
     </table>
@@ -261,7 +269,7 @@
             <td class="invoice-meta" style="width: 50%;">
                 <table>
                     <tr><td class="label">No. Invoice</td><td>: <strong>{{ $invoiceNumber }}</strong></td></tr>
-                    <tr><td class="label">Tanggal</td><td>: {{ now()->format('d F Y') }}</td></tr>
+                    <tr><td class="label">Tanggal</td><td>: {{ $invoiceDate->format('d F Y') }}</td></tr>
                 </table>
             </td>
         </tr>
@@ -345,7 +353,7 @@
             
             @if($booking->points_discount > 0)
             <tr class="summary-row">
-                <td colspan="3" class="text-right">Penukaran Poin ({{ $booking->points_redeemed }} Poin)</td>
+                <td colspan="3" class="text-right">Penukaran Poin ({{ number_format($booking->points_redeemed, 0, ',', '.') }} Poin)</td>
                 <td class="text-right discount-text">- {{ number_format($booking->points_discount, 0, ',', '.') }}</td>
             </tr>
             @endif
@@ -364,11 +372,11 @@
                 <td style="width: 60%;">
                     <div class="payment-status-box">
                         <div class="payment-status-title">
-                            {{ $payment ? 'STATUS: LUNAS (PAID)' : 'STATUS: SELESAI' }}
+                            {{ $isPaid ? 'STATUS: LUNAS (PAID)' : 'STATUS: SELESAI' }}
                         </div>
                         @if($payment)
                         <div class="payment-status-detail">
-                            Waktu: {{ $payment->paid_at ? $payment->paid_at->format('d M Y, H:i') : '-' }}
+                            Waktu: {{ $payment->paid_at ? $payment->paid_at->format('d M Y, H:i') . ' WITA' : '-' }}
                         </div>
                         @endif
                     </div>

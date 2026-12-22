@@ -11,26 +11,22 @@
                 <img src="{{ asset('images/logo.webp') }}" alt="Logo Penginapan Kelapa Sawit" class="h-14 w-auto object-contain">
             </div>
             <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Lupa Kata Sandi</h1>
-            <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">Masukkan email terdaftar Anda dan kami akan mengirim tautan untuk mengatur ulang kata sandi.</p>
+            <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">Masukkan email akun Anda untuk menerima tautan reset kata sandi.</p>
         </div>
-
-        @if (session('status'))
-            <x-alert type="success" :message="session('status')" />
-        @endif
 
         @if ($errors->any())
             <x-alert type="error" :message="$errors->first()" />
         @endif
 
-        <form method="POST" action="{{ route('password.email') }}" class="space-y-4" x-data="{ submitting: false }" @submit="submitting = true">
+        <form method="POST" action="{{ route('password.email') }}" class="space-y-4" x-data="{ submitting: false }" @submit="submitting = true" @pageshow.window="submitting = false">
             @csrf
 
             <div>
                 <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
                 <input type="email" name="email" id="email" value="{{ old('email') }}" required autofocus
-                       autocomplete="email"
                        placeholder="nama@email.com"
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 @error('email') border-red-300 @enderror">
+                       autocomplete="email"
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400 @error('email') border-red-300 @enderror">
                 <x-form-error field="email" />
             </div>
 
@@ -48,7 +44,7 @@
     </div>
 
     <p class="mt-6 text-center text-sm text-gray-600">
-        <a href="{{ route('login') }}" class="inline-flex items-center min-h-[44px] px-2 text-primary-700 hover:text-primary-800 font-semibold hover:underline underline-offset-4">← Kembali ke halaman masuk</a>
+        <a href="{{ route('login') }}" class="inline-flex items-center min-h-[44px] px-2 text-primary-700 hover:text-primary-800 font-semibold hover:underline underline-offset-4">Kembali ke halaman masuk</a>
     </p>
 </div>
 </div>

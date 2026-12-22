@@ -16,13 +16,25 @@
     <form method="POST" action="{{ route('admin.room-blocks.store') }}" 
           class="space-y-5 bg-white rounded-xl border border-gray-200 p-4 md:p-5" 
           x-data="{ loading: false }" 
-          @submit="loading = true">
+          @submit="loading = true"
+          @pageshow.window="loading = false">
         @csrf
 
         @php
-            $prefillBlockRoomId = old('room_id', request('room_id', ''));
-            $prefillStart = old('start_date', request('start_date', date('Y-m-d')));
-            $prefillEnd = old('end_date', date('Y-m-d', strtotime($prefillStart . ' +1 day')));
+            $prefillBlockRoomId = (string) old('room_id', is_scalar(request('room_id')) ? request('room_id') : '');
+            $rawStart = old('start_date', is_string(request('start_date')) ? request('start_date') : date('Y-m-d'));
+            try {
+                $prefillStartCarbon = \Carbon\Carbon::parse((string) $rawStart);
+            } catch (\Throwable) {
+                $prefillStartCarbon = now();
+            }
+            $prefillStart = $prefillStartCarbon->format('Y-m-d');
+            $rawEnd = old('end_date', $prefillStartCarbon->copy()->addDay()->format('Y-m-d'));
+            try {
+                $prefillEnd = \Carbon\Carbon::parse((string) $rawEnd)->format('Y-m-d');
+            } catch (\Throwable) {
+                $prefillEnd = $prefillStartCarbon->copy()->addDay()->format('Y-m-d');
+            }
         @endphp
         <div>
             <label for="room_id" class="block text-sm font-medium text-gray-700">Kamar</label>
@@ -38,15 +50,19 @@
         </div>
 
         <div x-data="{
-            start: '{{ $prefillStart }}',
-            end: '{{ $prefillEnd }}',
-            isIndefinite: {{ old('is_indefinite') ? 'true' : 'false' }}
+            start: @js($prefillStart),
+            end: @js($prefillEnd),
+            isIndefinite: {{ old('is_indefinite') ? 'true' : 'false' }},
+            get minEnd() {
+                if (!this.start) return @js(date('Y-m-d', strtotime('+1 day')));
+                const d = new Date(this.start + 'T00:00:00');
+                if (Number.isNaN(d.getTime())) return @js(date('Y-m-d', strtotime('+1 day')));
+                d.setDate(d.getDate() + 1);
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
         }" x-init="$watch('start', val => {
             if (!val) return;
-            let d = new Date(val + 'T00:00:00');
-            d.setDate(d.getDate() + 1);
-            const nextStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            if (!end || end <= val) end = nextStr;
+            if (!end || end <= val) end = minEnd;
         })">
 
             <div class="mb-5 flex items-start mt-2">
@@ -69,7 +85,7 @@
                 </div>
                 <div x-show="!isIndefinite" x-cloak x-transition>
                     <label for="end_date" class="block text-sm font-medium text-gray-700">Tanggal Selesai</label>
-                    <input type="date" name="end_date" id="end_date" x-model="end" :disabled="isIndefinite" :required="!isIndefinite" :min="start"
+                    <input type="date" name="end_date" id="end_date" x-model="end" :disabled="isIndefinite" :required="!isIndefinite" :min="minEnd"
                            class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-50 disabled:text-gray-500">
                     <x-form-error field="end_date" />
                 </div>
@@ -90,14 +106,14 @@
 
         <div>
             <label for="reason" class="block text-sm font-medium text-gray-700">Keterangan</label>
-            <input type="text" name="reason" id="reason" value="{{ old('reason') }}" required maxlength="255" placeholder="Contoh: Perbaikan AC kamar"
-                   class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500">
+            <input type="text" name="reason" id="reason" value="{{ old('reason') }}" placeholder="Misal: Perbaikan AC atau cat ulang kamar" required maxlength="255"
+                   class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400">
             <x-form-error field="reason" />
         </div>
 
         <div>
             <label for="notes" class="block text-sm font-medium text-gray-700">Catatan <span class="text-gray-400 font-normal">(opsional)</span></label>
-            <textarea name="notes" id="notes" rows="2" class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500">{{ old('notes') }}</textarea>
+            <textarea name="notes" id="notes" rows="2" placeholder="Catatan tambahan untuk staf (opsional)" class="mt-1 block w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400">{{ old('notes') }}</textarea>
             <x-form-error field="notes" />
         </div>
 

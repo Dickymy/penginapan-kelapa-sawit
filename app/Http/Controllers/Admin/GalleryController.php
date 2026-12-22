@@ -96,12 +96,13 @@ class GalleryController extends Controller
     public function replaceImage(Request $request, Gallery $gallery): RedirectResponse
     {
         $request->validate([
-            'image_file' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,gif,avif,bmp', 'max:' . $this->getMaxKb()],
+            'image_file' => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg,webp', 'max:' . $this->getMaxKb()],
             'image'      => ['nullable', 'string'],
             'title'      => ['nullable', 'string', 'max:191'],
             'alt_text'   => ['nullable', 'string', 'max:255'],
         ], [
-            'image_file.mimes' => 'File harus berupa gambar yang valid (JPG, PNG, WEBP, GIF, AVIF, atau BMP).',
+            'image_file.image' => 'File harus berupa gambar yang valid.',
+            'image_file.mimes' => 'Format gambar yang didukung: JPG, PNG, atau WEBP.',
             'image_file.max'   => 'Ukuran foto maksimal ' . config('image.upload_max_mb', 15) . 'MB.',
         ]);
 
@@ -110,7 +111,11 @@ class GalleryController extends Controller
         }
 
         if ($request->hasFile('image_file')) {
-            $variants = $this->imageService->uploadWithVariants($request->file('image_file'), 'galleries');
+            try {
+                $variants = $this->imageService->uploadWithVariants($request->file('image_file'), 'galleries');
+            } catch (\InvalidArgumentException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
         } else {
             $variants = json_decode($request->input('image'), true);
             if (!$variants || !is_array($variants)) {

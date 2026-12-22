@@ -22,12 +22,17 @@ class UpdateNearbyPlaceRequest extends FormRequest
      */
     public function rules(): array
     {
+        $maxKb = config('image.upload_max_mb', 15) * 1024;
+        $imageRules = $this->hasFile('image')
+            ? ['nullable', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'max:' . $maxKb]
+            : ['nullable', 'string', 'max:500'];
+
         return [
             'name' => ['required', 'string', 'max:255'],
             'category' => ['required', 'string', 'max:100'],
             'distance' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable'],
+            'image' => $imageRules,
             'map_link' => ['nullable', 'url', 'max:500'],
             'sort_order' => ['required', 'integer', 'min:0'],
             'is_active' => ['boolean'],

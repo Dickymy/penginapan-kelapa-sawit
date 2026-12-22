@@ -130,7 +130,7 @@ class HeroImage
             }
         }
 
-        if ($source === 'upload' || $source === '' || $source === 'auto') {
+        if ($source === 'upload' || $source === '') {
             $paths = self::parsePaths(Setting::get('general', 'hero_image'));
             if ($paths) {
                 return self::fromStoragePaths($paths, $defaultAlt, $focus, 'upload');
@@ -162,12 +162,12 @@ class HeroImage
      */
     public static function ogImageUrl(): string
     {
-        $banner = self::roomsBanner();
-        if ($banner) {
-            return url($banner['large_url']);
-        }
-
         try {
+            $banner = self::roomsBanner();
+            if ($banner) {
+                return url($banner['large_url']);
+            }
+
             $roomCover = self::firstActiveRoomCover();
             if ($roomCover) {
                 return url($roomCover->large_url);

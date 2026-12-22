@@ -44,4 +44,15 @@ class BookingChangeRequest extends Model
     {
         return $this->belongsTo(Admin::class, 'processed_by_admin_id');
     }
+
+    public function typeLabel(): string
+    {
+        return match ($this->type) {
+            'reschedule' => 'Perubahan Jadwal',
+            'room_change' => 'Perubahan Tipe Kamar',
+            'guest_update' => 'Perubahan Jumlah Tamu',
+            'cancellation' => 'Pengajuan Pembatalan',
+            default => ucfirst(str_replace('_', ' ', (string) $this->type)),
+        };
+    }
 }

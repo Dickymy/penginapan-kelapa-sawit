@@ -14,25 +14,25 @@
 
     <div>
         <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nama <span class="text-red-500">*</span></label>
-        <input type="text" name="name" id="name" value="{{ old('name', $roomType->name) }}" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="name" id="name" value="{{ old('name', $roomType->name) }}" placeholder="Misal: King Bed - Tipe A" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="name" />
     </div>
 
     <div>
         <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-        <input type="text" name="slug" id="slug" value="{{ old('slug', $roomType->slug) }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="slug" id="slug" value="{{ old('slug', $roomType->slug) }}" placeholder="Kosongkan untuk otomatis dari nama" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="slug" />
     </div>
 
     <div>
         <label for="short_description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi Singkat</label>
-        <input type="text" name="short_description" id="short_description" value="{{ old('short_description', $roomType->short_description) }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="short_description" id="short_description" value="{{ old('short_description', $roomType->short_description) }}" placeholder="Ringkasan 1 kalimat untuk daftar kamar" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="short_description" />
     </div>
 
     <div>
         <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
-        <textarea name="description" id="description" rows="4" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">{{ old('description', $roomType->description) }}</textarea>
+        <textarea name="description" id="description" rows="4" placeholder="Jelaskan kondisi kamar, tempat tidur, dan kamar mandi" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">{{ old('description', $roomType->description) }}</textarea>
         <x-form-error field="description" />
     </div>
 
@@ -49,7 +49,7 @@
         </div>
         <div>
             <label for="bed_type" class="block text-sm font-medium text-gray-700 mb-1">Tipe Tempat Tidur</label>
-            <input type="text" name="bed_type" id="bed_type" value="{{ old('bed_type', $roomType->bed_type) }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+            <input type="text" name="bed_type" id="bed_type" value="{{ old('bed_type', $roomType->bed_type) }}" placeholder="Twin / Queen / King" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
             <x-form-error field="bed_type" />
         </div>
     </div>
@@ -57,7 +57,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label for="base_price" class="block text-sm font-medium text-gray-700 mb-1">Harga per Malam (Rp) <span class="text-red-500">*</span></label>
-            <input type="number" name="base_price" id="base_price" value="{{ old('base_price', $roomType->base_price) }}" min="0" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+            <input type="number" name="base_price" id="base_price" value="{{ old('base_price', $roomType->base_price) }}" min="0" placeholder="Misal: 150000" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
             <x-form-error field="base_price" />
         </div>
         <div>
@@ -97,7 +97,7 @@
             <label class="block text-sm font-semibold text-gray-800">
                 Gambar Saat Ini <span class="text-xs text-gray-500 font-normal">({{ $roomType->images->count() }} foto)</span>
             </label>
-            <span class="text-xs text-gray-500">Foto bertanda <span class="text-emerald-700 font-bold">★ Cover Utama</span> tampil di kartu kamar</span>
+            <span class="text-xs text-gray-500">Foto bertanda <span class="text-emerald-700 font-bold">Cover Utama</span> tampil di kartu kamar</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             @foreach($roomType->images as $image)
@@ -152,15 +152,11 @@
         <x-form-error field="images" />
         <x-form-error field="images.*" />
 
-        <div class="mt-3 space-y-2">
+        <div class="mt-3">
             <label class="inline-flex items-center gap-2.5 p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl text-sm text-emerald-950 cursor-pointer hover:bg-emerald-50 transition w-full select-none">
                 <input type="checkbox" name="set_new_as_cover" value="1" class="rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4">
-                <span>Jadikan foto baru yang diunggah sebagai <strong>Cover / Foto Utama</strong> di halaman depan.</span>
+                <span>Jadikan foto baru yang diunggah sebagai <strong>Cover Utama</strong> di halaman depan.</span>
             </label>
-            <p class="text-xs text-gray-500 flex items-center gap-1.5 px-1">
-                <svg class="w-4 h-4 text-primary-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>Setelah memilih foto, tekan tombol <strong>"Perbarui"</strong> di bawah untuk menyimpan perubahan.</span>
-            </p>
         </div>
     </div>
 

@@ -29,10 +29,18 @@ class DocumentSequenceService
     {
         $period = Carbon::now()->format('Ym'); // YYYYMM
 
-        $sequence = DocumentSequence::lockForUpdate()->firstOrCreate(
-            ['document_type' => $type, 'period' => $period],
-            ['last_number' => 0]
-        );
+        \Illuminate\Support\Facades\DB::table('document_sequences')->insertOrIgnore([
+            'document_type' => $type,
+            'period' => $period,
+            'last_number' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $sequence = DocumentSequence::where('document_type', $type)
+            ->where('period', $period)
+            ->lockForUpdate()
+            ->firstOrFail();
 
         $sequence->increment('last_number');
         $sequence->refresh();

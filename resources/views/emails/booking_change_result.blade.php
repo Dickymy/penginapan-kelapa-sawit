@@ -15,7 +15,7 @@ Pengajuan perubahan Anda telah **disetujui**.
 Karena terdapat penambahan biaya sebesar **Rp{{ number_format($changeRequest->price_difference, 0, ',', '.') }}**, kami telah menerbitkan tagihan baru.
 Perubahan Anda baru akan efektif sepenuhnya setelah tagihan ini dilunasi.
 
-<x-mail::button :url="route('booking.my')">
+<x-mail::button :url="route('booking.pay', $changeRequest->booking->booking_code)">
 Bayar Sekarang
 </x-mail::button>
 @elseif($changeRequest->price_difference < 0)

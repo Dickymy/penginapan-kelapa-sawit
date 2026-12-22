@@ -16,12 +16,7 @@
             <p class="text-gray-600 text-sm mt-1.5 leading-relaxed">Masukkan kode booking dan data verifikasi Anda.</p>
         </div>
 
-        {{-- Error Display --}}
-        @if(session('error'))
-            <x-alert type="error" :message="session('error')" />
-        @endif
-
-        <form action="{{ route('booking.verify') }}" method="POST" class="space-y-5" x-data="{ method: '{{ old('access_token') ? 'token' : (old('guest_email') || old('guest_whatsapp') ? 'contact' : 'token') }}' }">
+        <form action="{{ route('booking.verify') }}" method="POST" class="space-y-5" x-data="{ method: '{{ old('access_token') ? 'token' : (old('guest_email') || old('guest_whatsapp') ? 'contact' : 'token') }}', submitting: false }" @submit="submitting = true" @pageshow.window="submitting = false">
             @csrf
 
             {{-- Booking Code --}}
@@ -31,9 +26,9 @@
                 </label>
                 <input type="text" name="booking_code" id="booking_code"
                        value="{{ old('booking_code') }}"
+                       placeholder="BKG-202612-0001"
                        required
-                       placeholder="Contoh: BKG-202607-0001"
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 font-mono">
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 font-mono placeholder:font-sans placeholder:text-gray-400">
                 <x-form-error field="booking_code" />
             </div>
 
@@ -63,9 +58,8 @@
                 </label>
                 <input type="text" name="access_token" id="access_token"
                        value="{{ old('access_token') }}"
-                       placeholder="Masukkan token yang Anda terima saat booking"
-                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                <p class="mt-1 text-xs text-gray-500">Token diberikan saat booking berhasil dibuat.</p>
+                       placeholder="Tempel token dari halaman konfirmasi"
+                       class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400">
                 <x-form-error field="access_token" />
             </div>
 
@@ -77,8 +71,8 @@
                     </label>
                     <input type="email" name="guest_email" id="guest_email"
                            value="{{ old('guest_email') }}"
-                           placeholder="Email yang digunakan saat booking"
-                           class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                           placeholder="nama@email.com"
+                           class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400">
                     <x-form-error field="guest_email" />
                 </div>
                 <div>
@@ -87,17 +81,16 @@
                     </label>
                     <input type="text" name="guest_whatsapp" id="guest_whatsapp"
                            value="{{ old('guest_whatsapp') }}"
-                           placeholder="No. WhatsApp yang digunakan saat booking"
-                           class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                           placeholder="08xxxxxxxxxx"
+                           class="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 placeholder:text-gray-400">
                     <x-form-error field="guest_whatsapp" />
                 </div>
                 <p class="text-xs text-gray-500">Isi salah satu: email atau nomor WhatsApp.</p>
             </div>
 
             {{-- Submit --}}
-            <div x-data="{ submitting: false }">
+            <div>
                 <button type="submit"
-                        @click="if ($el.form.checkValidity()) { submitting = true; }"
                         :disabled="submitting"
                         class="w-full bg-primary-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-primary-700 transition inline-flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed">
                     <svg x-show="submitting" x-cloak class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">

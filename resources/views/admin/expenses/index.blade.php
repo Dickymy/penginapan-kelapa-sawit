@@ -77,7 +77,7 @@
                 <div class="min-w-0 flex-1">
                     <p class="text-sm font-medium text-gray-800 truncate">{{ $expense->description }}</p>
                     <div class="flex items-center gap-2 mt-1">
-                        <span class="inline-flex px-2 py-0.5 text-[10px] bg-gray-100 text-gray-600 rounded-full">{{ ucfirst(str_replace('_', ' ', $expense->category)) }}</span>
+                        <span class="inline-flex px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-full">{{ ucfirst(str_replace('_', ' ', $expense->category)) }}</span>
                         <span class="text-xs text-gray-400">{{ $expense->expense_date->format('d/m/Y') }}</span>
                     </div>
                 </div>

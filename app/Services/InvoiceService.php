@@ -22,17 +22,36 @@ class InvoiceService
         }
 
         $number = DB::transaction(function () use ($booking) {
-            $period = $booking->created_at->format('Ym');
-            $sequence = DocumentSequence::lockForUpdate()->firstOrCreate(
-                ['document_type' => 'invoice', 'period' => $period],
-                ['last_number' => 0]
-            );
+            $lockedBooking = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+            if ($lockedBooking->invoice_number) {
+                return $lockedBooking->invoice_number;
+            }
+
+            $period = $lockedBooking->created_at->format('Ym');
+            DB::table('document_sequences')->insertOrIgnore([
+                'document_type' => 'invoice',
+                'period' => $period,
+                'last_number' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $sequence = DocumentSequence::where('document_type', 'invoice')
+                ->where('period', $period)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $sequence->increment('last_number');
             $sequence->refresh();
-            return 'INV-' . $period . '-' . str_pad($sequence->last_number, 4, '0', STR_PAD_LEFT);
+
+            $generated = 'INV-' . $period . '-' . str_pad($sequence->last_number, 4, '0', STR_PAD_LEFT);
+            $lockedBooking->update(['invoice_number' => $generated]);
+
+            return $generated;
         });
 
-        $booking->update(['invoice_number' => $number]);
+        $booking->invoice_number = $number;
+
         return $number;
     }
 
@@ -40,7 +59,7 @@ class InvoiceService
     {
         $invoiceNumber = $this->generateInvoiceNumber($booking);
         $booking->load(['payments', 'nightPrices', 'addons.addon']);
-        $paidPayment = $booking->payments->firstWhere('status', 'paid');
+        $paidPayment = $booking->payments->firstWhere('status', \App\Enums\PaymentStatus::Paid);
 
         $data = [
             'booking' => $booking,

@@ -2,59 +2,36 @@
 
 namespace App\Listeners;
 
+use App\Enums\BookingStatus;
 use App\Events\BookingCancelled;
 use App\Mail\BookingCancelledMail;
-use App\Models\Booking;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
+use App\Services\EmailDispatcher;
 
-class SendBookingCancelledListener implements ShouldQueue
+class SendBookingCancelledListener
 {
-    /**
-     * Handle the event.
-     */
+    public function __construct(
+        private EmailDispatcher $emailDispatcher,
+    ) {}
+
     public function handle(BookingCancelled $event): void
     {
         $booking = $event->booking;
 
-        if (empty($booking->guest_email)) {
+        // Do not send cancellation email for unpaid/expired bookings
+        if ($booking->status === BookingStatus::Expired) {
             return;
         }
 
-        // Idempotency check
-        if ($booking->cancellation_email_sent_at !== null) {
+        if (empty($booking->guest_email) || $booking->cancellation_email_sent_at !== null) {
             return;
         }
 
-        $sendMail = function () use ($booking) {
-            try {
-                $freshBooking = Booking::find($booking->id);
-                if (!$freshBooking || $freshBooking->cancellation_email_sent_at !== null) {
-                    return;
-                }
-
-                Mail::to($freshBooking->guest_email)->send(new BookingCancelledMail($freshBooking));
-                
-                $freshBooking->update([
-                    'cancellation_email_sent_at' => now(),
-                ]);
-            } catch (\Throwable $e) {
-                Log::error('Gagal mengirim email pembatalan booking: ' . $e->getMessage(), [
-                    'booking_id' => $booking->id,
-                ]);
-
-                if (config('queue.default') !== 'sync') {
-                    throw $e;
-                }
-            }
-        };
-
-        if (config('queue.default') === 'sync' && !app()->runningUnitTests()) {
-            dispatch($sendMail)->afterResponse();
-        } else {
-            $sendMail();
-        }
+        $this->emailDispatcher->sendOnce(
+            type: 'booking_cancelled',
+            recipient: $booking->guest_email,
+            mailable: new BookingCancelledMail($booking),
+            dedupeKey: "booking_cancelled:booking:{$booking->id}",
+            booking: $booking,
+        );
     }
 }

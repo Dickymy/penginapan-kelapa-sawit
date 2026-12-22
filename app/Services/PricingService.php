@@ -122,16 +122,21 @@ class PricingService
      */
     public function calculateQuoteWithPoints(RoomType $roomType, Carbon $checkIn, Carbon $checkOut, int $requestedPoints, User $user): array
     {
+        if (! $this->loyaltyService->isEnabled()) {
+            throw new \RuntimeException('Program poin loyalitas sedang tidak aktif.');
+        }
+
         $quote = $this->calculateQuote($roomType, $checkIn, $checkOut);
 
-        $pointValue = config('loyalty.point_value', 1);
-        $maxPercent = config('loyalty.max_redemption_percent', 20);
-        $minRedeem = config('loyalty.min_redeem', 100);
+        $pointValue = $this->loyaltyService->pointValue();
+        $maxPercent = $this->loyaltyService->maxRedemptionPercent();
+        $minRedeem = $this->loyaltyService->minRedeemPoints();
+        $formattedMinRedeem = LoyaltyPointService::formatPoints($minRedeem);
 
-        $balance = $this->loyaltyService->getBalance($user);
+        $balance = $this->loyaltyService->getSpendableBalance($user);
 
         if ($requestedPoints < $minRedeem) {
-            throw new \RuntimeException("Minimum redeem {$minRedeem} poin.");
+            throw new \RuntimeException("Minimum penukaran {$formattedMinRedeem} poin.");
         }
 
         if ($requestedPoints > $balance) {
@@ -139,9 +144,13 @@ class PricingService
         }
 
         $maxDiscount = (int) floor($quote['subtotal'] * $maxPercent / 100);
-        $requestedDiscount = $requestedPoints * $pointValue;
-        $actualDiscount = min($requestedDiscount, $maxDiscount);
-        $actualPoints = (int) ceil($actualDiscount / $pointValue);
+        $maxPointsByCap = $pointValue > 0 ? (int) floor($maxDiscount / $pointValue) : 0;
+        $actualPoints = min($requestedPoints, $maxPointsByCap);
+        $actualDiscount = $actualPoints * $pointValue;
+
+        if ($actualPoints < $minRedeem) {
+            throw new \RuntimeException("Minimum penukaran {$formattedMinRedeem} poin.");
+        }
 
         $totalAmount = max(0, $quote['subtotal'] - $actualDiscount);
 
@@ -168,6 +177,11 @@ class PricingService
     ): array {
         $quote = $this->calculateQuote($roomType, $checkIn, $checkOut);
 
+        // Business rule (V1): promo code and loyalty points cannot be combined
+        if (!empty($promoCode) && $usePoints) {
+            throw new \RuntimeException('Kode promo dan poin loyalitas tidak dapat digabung dalam satu pemesanan.');
+        }
+
         // 1. Promo code applied to room subtotal
         if (!empty($promoCode)) {
             $result = $this->promotionService->validateForQuote($promoCode, $quote['subtotal'], $user);
@@ -180,28 +194,26 @@ class PricingService
             $quote = $this->calculateQuoteWithAddons($quote, $selectedAddons);
         }
 
-        // 3. Loyalty points (applied against remaining payable amount)
+        // 3. Loyalty points (applied against remaining payable amount when no promo is active)
         $subtotalWithAddons = $quote['subtotal'] + ($quote['addon_total'] ?? 0);
         $remainingBeforePoints = max(0, $subtotalWithAddons - $quote['promotion_discount']);
 
-        if ($usePoints && $user && $remainingBeforePoints > 0) {
-            $pointValue = config('loyalty.point_value', 1);
-            $maxPercent = config('loyalty.max_redemption_percent', 20);
-            $minRedeem = config('loyalty.min_redeem', 100);
+        if ($usePoints && $user && $remainingBeforePoints > 0 && empty($promoCode) && $this->loyaltyService->isEnabled()) {
+            $pointValue = $this->loyaltyService->pointValue();
+            $maxPercent = $this->loyaltyService->maxRedemptionPercent();
+            $minRedeem = $this->loyaltyService->minRedeemPoints();
 
-            $balance = $this->loyaltyService->getBalance($user);
+            $balance = $this->loyaltyService->getSpendableBalance($user);
 
             if ($balance >= $minRedeem) {
-                // Max discount based on base room subtotal policy percentage
+                // Max discount based on base room subtotal policy percentage, rounded cleanly to whole points
                 $maxDiscountAllowed = (int) floor($quote['subtotal'] * ($maxPercent / 100));
                 $maxPossible = min($maxDiscountAllowed, $remainingBeforePoints);
+                $maxPointsAllowed = (int) floor($maxPossible / $pointValue);
+                $actualPoints = min($balance, $maxPointsAllowed);
 
-                $requestedDiscount = $balance * $pointValue;
-                $actualDiscount = min($requestedDiscount, $maxPossible);
-
-                if ($actualDiscount > 0) {
-                    $actualPoints = (int) ceil($actualDiscount / $pointValue);
-                    $quote['points_discount'] = $actualDiscount;
+                if ($actualPoints >= $minRedeem) {
+                    $quote['points_discount'] = $actualPoints * $pointValue;
                     $quote['points_redeemed'] = $actualPoints;
                 }
             }

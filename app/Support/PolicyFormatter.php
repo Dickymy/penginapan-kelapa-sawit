@@ -7,6 +7,33 @@ use Illuminate\Support\Str;
 class PolicyFormatter
 {
     /**
+     * Canonical simplified policy template for Penginapan Kelapa Sawit.
+     */
+    public static function defaultTemplate(): string
+    {
+        return implode("\n", [
+            'Jam Menginap',
+            '- Check-in: bebas, kapan saja asal kamar sudah siap. Kabari kami lewat WhatsApp kira-kira jam berapa Anda tiba.',
+            '- Check-out: paling lambat jam 13.00 WITA.',
+            '- Mau pulang lebih sore dari itu? Tanyakan dulu ke kami, bisa kalau kamarnya tidak dipakai tamu lain.',
+            '',
+            'Aturan Selama Menginap',
+            '- Tidak perlu menunjukkan identitas saat check-in.',
+            '- Tidak merokok di dalam kamar. Silakan merokok di teras atau luar ruangan.',
+            '- Malam hari mohon jangan berisik, supaya tamu lain bisa istirahat.',
+            '- Dilarang membawa senjata tajam, minuman keras, dan narkoba.',
+            '- Kalau ada barang kami yang rusak atau hilang karena kelalaian, mohon diganti sewajarnya.',
+            '',
+            'Pembatalan',
+            '- Mau batal atau ganti tanggal? Hubungi kami lewat WhatsApp paling lambat 1 hari sebelum tanggal datang.',
+            '- Batal di hari kedatangan atau tidak datang tanpa kabar: uang tidak dikembalikan.',
+            '',
+            'Data Anda',
+            '- Nama, nomor HP, dan email hanya kami pakai untuk urusan pemesanan. Tidak kami berikan ke pihak lain.',
+        ]);
+    }
+
+    /**
      * Parse raw policy text into structured sections with metadata, icons, and items.
      *
      * @param string|null $content
@@ -93,7 +120,7 @@ class PolicyFormatter
 
         // Known header keywords
         $patterns = [
-            '/^(syarat|ketentuan|kebijakan|tata\s+tertib|aturan|fasilitas|waktu\s+check|prosedur|hak|kewajiban)/i',
+            '/^(syarat|ketentuan|kebijakan|tata\s+tertib|aturan|fasilitas|waktu\s+check|jam\s+menginap|pembatalan|data\s+(anda|tamu|pribadi)|prosedur|hak|kewajiban)/i',
             '/^(kebijakan\s+privasi|kebijakan\s+pembatalan|syarat\s+dan\s+ketentuan)/i',
         ];
 
@@ -132,7 +159,7 @@ class PolicyFormatter
             $icon = 'credit-card';
             $badge = 'Pembayaran & Keuangan';
             $color = 'emerald';
-        } elseif (str_contains($lowerTitle, 'check-in') || str_contains($lowerTitle, 'check in') || str_contains($lowerTitle, 'waktu')) {
+        } elseif (str_contains($lowerTitle, 'check-in') || str_contains($lowerTitle, 'check in') || str_contains($lowerTitle, 'waktu') || str_contains($lowerTitle, 'jam')) {
             $icon = 'clock';
             $badge = 'Jadwal & Kedatangan';
             $color = 'indigo';

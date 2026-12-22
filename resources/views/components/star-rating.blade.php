@@ -5,7 +5,16 @@
     $fullStars = floor($rating);
     $hasHalfStar = ($rating - $fullStars) >= 0.5;
     $emptyStars = 5 - $fullStars - ($hasHalfStar ? 1 : 0);
-    $sizeClass = 'w-' . $size . ' h-' . $size;
+    $sizeClass = match ((string) $size) {
+        '3' => 'w-3 h-3',
+        '3.5' => 'w-3.5 h-3.5',
+        '4' => 'w-4 h-4',
+        '6' => 'w-6 h-6',
+        '7' => 'w-7 h-7',
+        '8' => 'w-8 h-8',
+        default => 'w-5 h-5',
+    };
+    $halfGradientId = 'half-gradient-' . \Illuminate\Support\Str::random(6);
 @endphp
 
 <div class="flex items-center" title="{{ number_format($rating, 1) }} dari 5">
@@ -18,9 +27,9 @@
 
     {{-- Half Star --}}
     @if ($hasHalfStar)
-        <svg class="{{ $sizeClass }} text-yellow-400" fill="url(#half-gradient)" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+        <svg class="{{ $sizeClass }} text-yellow-400" fill="url(#{{ $halfGradientId }})" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
             <defs>
-                <linearGradient id="half-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id="{{ $halfGradientId }}" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="50%" stop-color="currentColor"></stop>
                     <stop offset="50%" stop-color="#E5E7EB"></stop> <!-- text-gray-200 -->
                 </linearGradient>

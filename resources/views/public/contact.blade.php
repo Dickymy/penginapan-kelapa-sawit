@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
 @section('title', 'Hubungi Kami — Penginapan Kelapa Sawit')
-@section('meta_description', 'Hubungi Penginapan Kelapa Sawit di Kota Bangun II untuk pertanyaan kamar, reservasi khusus, atau bantuan lainnya. Kami siap membantu Anda.')
+@section('meta_description', 'Hubungi Penginapan Kelapa Sawit di Kota Bangun II lewat WhatsApp atau formulir pesan untuk tanya kamar, jadwal kedatangan, atau arah lokasi.')
 
 @section('content')
 @php
@@ -14,9 +14,9 @@
 
 <x-page-header
     variant="plain"
-    eyebrow="Layanan Tamu"
+    eyebrow="Kontak"
     title="Hubungi Kami"
-    subtitle="Ada pertanyaan seputar ketersediaan kamar, jadwal kedatangan, atau pemesanan rombongan? Kirim pesan melalui formulir di bawah ini atau hubungi resepsionis kami langsung."
+    subtitle="Mau tanya kamar kosong, datang malam, atau pesan untuk rombongan? Tulis pesan di bawah atau langsung chat resepsionis lewat WhatsApp."
     :breadcrumbs="[['label' => 'Hubungi Kami']]"
 />
 
@@ -29,7 +29,7 @@
                     <div>
                         <h2 class="font-display text-xl sm:text-2xl font-semibold mb-2">Informasi Kontak</h2>
                         <p class="text-sm text-primary-100 leading-relaxed mb-6 sm:mb-8 text-pretty">
-                            Anda juga dapat menghubungi resepsionis kami secara langsung melalui saluran di bawah ini.
+                            Kalau butuh respon cepat, langsung hubungi resepsionis lewat WhatsApp atau telepon di bawah ini.
                         </p>
 
                         <div class="space-y-5">
@@ -111,11 +111,7 @@
                 {{-- Contact Form --}}
                 <div class="md:col-span-7 p-5 sm:p-8">
                     <h2 id="contact-form-heading" class="text-xl font-bold text-gray-900 mb-1">Kirim Pesan</h2>
-                    <p class="text-sm text-gray-500 mb-6">Isi formulir berikut dan tim kami akan membalas secepatnya.</p>
-
-                    @if(session('success'))
-                        <x-alert type="success" :message="session('success')" />
-                    @endif
+                    <p class="text-sm text-gray-500 mb-6">Tulis pesan Anda di bawah, kami akan balas secepatnya.</p>
 
                     <form action="{{ route('contact.store') }}" method="POST" aria-labelledby="contact-form-heading" class="space-y-5">
                         @csrf
@@ -128,6 +124,7 @@
                                    name="name"
                                    id="name"
                                    value="{{ old('name') }}"
+                                   placeholder="Nama lengkap Anda"
                                    autocomplete="name"
                                    enterkeyhint="next"
                                    required
@@ -144,6 +141,7 @@
                                    name="email"
                                    id="email"
                                    value="{{ old('email') }}"
+                                   placeholder="nama@email.com"
                                    autocomplete="email"
                                    autocorrect="off"
                                    autocapitalize="none"
@@ -163,14 +161,12 @@
                                    name="phone"
                                    id="phone"
                                    value="{{ old('phone') }}"
+                                   placeholder="08xxxxxxxxxx"
                                    inputmode="tel"
                                    autocomplete="tel"
                                    enterkeyhint="next"
-                                   placeholder="Contoh: 081234567890"
-                                   aria-describedby="phone-help{{ $errors->has('phone') ? ' phone-error' : '' }}"
-                                   @error('phone') aria-invalid="true" @enderror
+                                   @error('phone') aria-invalid="true" aria-describedby="phone-error" @enderror
                                    class="block w-full min-h-[48px] text-base sm:text-sm border-gray-300 rounded-xl px-4 py-2.5 shadow-xs focus:ring-primary-500 focus:border-primary-500">
-                            <p id="phone-help" class="mt-1 text-xs text-gray-500">Cantumkan nomor WhatsApp aktif agar kami lebih cepat menghubungi Anda.</p>
                             <div id="phone-error"><x-form-error field="phone" /></div>
                         </div>
 
@@ -182,8 +178,8 @@
                                    name="subject"
                                    id="subject"
                                    value="{{ old('subject') }}"
+                                   placeholder="Misal: Tanya kamar untuk 2 malam"
                                    enterkeyhint="next"
-                                   placeholder="Contoh: Pertanyaan ketersediaan kamar"
                                    required
                                    @error('subject') aria-invalid="true" aria-describedby="subject-error" @enderror
                                    class="block w-full min-h-[48px] text-base sm:text-sm border-gray-300 rounded-xl px-4 py-2.5 shadow-xs focus:ring-primary-500 focus:border-primary-500">
@@ -197,10 +193,12 @@
                             <textarea id="message"
                                       name="message"
                                       rows="4"
+                                      minlength="10"
+                                      placeholder="Tulis pertanyaan atau keperluan Anda di sini (minimal 10 karakter)"
                                       required
-                                      placeholder="Tuliskan pertanyaan atau kebutuhan Anda di sini..."
                                       @error('message') aria-invalid="true" aria-describedby="message-error" @enderror
                                       class="block w-full text-base sm:text-sm border-gray-300 rounded-xl px-4 py-3 shadow-xs focus:ring-primary-500 focus:border-primary-500">{{ old('message') }}</textarea>
+                            <p class="mt-1 text-xs text-gray-500">Minimal 10 karakter.</p>
                             <div id="message-error"><x-form-error field="message" /></div>
                         </div>
 

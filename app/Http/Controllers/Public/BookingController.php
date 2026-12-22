@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Public;
 
 use App\Exceptions\RoomNotAvailableException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Public\StoreCheckoutBookingRequest;
 use App\Models\Booking;
 use App\Models\RoomType;
 use App\Services\AvailabilityService;
 use App\Services\BookingAccessService;
 use App\Services\BookingService;
+use App\Services\LoyaltyPointService;
 use App\Services\PricingService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +25,7 @@ class BookingController extends Controller
         private AvailabilityService $availability,
         private PricingService $pricing,
         private BookingAccessService $accessService,
+        private LoyaltyPointService $loyaltyService,
     ) {}
 
     /**
@@ -40,6 +43,12 @@ class BookingController extends Controller
         $roomType = RoomType::with('images')->findOrFail($validated['room_type_id']);
         $checkIn = Carbon::parse($validated['check_in']);
         $checkOut = Carbon::parse($validated['check_out']);
+
+        if ($checkIn->diffInDays($checkOut) > 90) {
+            return redirect()->route('home')
+                ->with('error', 'Durasi menginap maksimal 90 malam per pemesanan.');
+        }
+
         $guestCount = (int) $validated['guest_count'];
 
         // Recheck availability
@@ -59,6 +68,13 @@ class BookingController extends Controller
 
         $user = auth()->user();
         $addons = \App\Models\Addon::active()->ordered()->get();
+        $loyaltyRules = $this->loyaltyService->getRules();
+        $spendablePointBalance = $user
+            ? $this->loyaltyService->getSpendableBalance($user)
+            : 0;
+        $initialEstimatedPoints = $this->loyaltyService->estimateEarnPoints(
+            (int) ($quote['eligible_loyalty_amount'] ?? $quote['total_amount'])
+        );
 
         $showPromoListing = (bool) \App\Models\Setting::get('booking', 'show_promo_listing', true);
         $activePromos = collect();
@@ -68,7 +84,7 @@ class BookingController extends Controller
                 ->where('show_in_listing', true)
                 ->where(function ($q) {
                     $q->whereNull('usage_quota')
-                      ->orWhereRaw('(SELECT COUNT(*) FROM promotion_usages WHERE promotion_usages.promotion_id = promotions.id AND promotion_usages.status IN ("reserved", "consumed")) < promotions.usage_quota');
+                      ->orWhereRaw("(SELECT COUNT(*) FROM promotion_usages WHERE promotion_usages.promotion_id = promotions.id AND promotion_usages.status IN ('reserved', 'consumed')) < promotions.usage_quota");
                 })
                 ->orderByDesc('value')
                 ->take(6)
@@ -76,7 +92,18 @@ class BookingController extends Controller
         }
 
         return view('public.booking.checkout', compact(
-            'roomType', 'checkIn', 'checkOut', 'guestCount', 'quote', 'idempotencyKey', 'user', 'addons', 'activePromos'
+            'roomType',
+            'checkIn',
+            'checkOut',
+            'guestCount',
+            'quote',
+            'idempotencyKey',
+            'user',
+            'addons',
+            'activePromos',
+            'loyaltyRules',
+            'spendablePointBalance',
+            'initialEstimatedPoints',
         ));
     }
 
@@ -95,6 +122,14 @@ class BookingController extends Controller
         $roomType = RoomType::findOrFail($validated['room_type_id']);
         $checkIn = Carbon::parse($validated['check_in']);
         $checkOut = Carbon::parse($validated['check_out']);
+
+        if ($checkIn->diffInDays($checkOut) > 90) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Durasi menginap maksimal 90 malam.',
+            ], 422);
+        }
+
         $user = auth()->user();
 
         $quote = $this->pricing->calculateQuote($roomType, $checkIn, $checkOut);
@@ -131,26 +166,13 @@ class BookingController extends Controller
     /**
      * Store a new booking.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreCheckoutBookingRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'room_type_id' => ['required', 'exists:room_types,id'],
-            'check_in' => ['required', 'date', 'after_or_equal:today'],
-            'check_out' => ['required', 'date', 'after:check_in'],
-            'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
-            'guest_name' => ['required', 'string', 'max:150'],
-            'guest_email' => ['required', 'email', 'max:191'],
-            'guest_whatsapp' => ['required', 'string', 'max:32'],
-            'arrival_estimate' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\ArrivalTimeSlots::validValues())],
-            'special_request' => ['nullable', 'string', 'max:1000'],
-            'policy_accepted' => ['accepted'],
-            'idempotency_key' => ['required', 'string'],
-            'addons' => ['nullable', 'array'],
-            'addons.*.addon_id' => ['required_with:addons', 'exists:addons,id'],
-            'addons.*.quantity' => ['required_with:addons', 'integer', 'min:1'],
-            'use_points' => ['nullable', 'boolean'],
-            'promo_code' => ['nullable', 'string', 'max:100'],
-        ]);
+        $validated = $request->validated();
+
+        if ($request->stayDurationNights() > 90) {
+            return back()->withInput()->with('error', 'Durasi menginap maksimal 90 malam per pemesanan.');
+        }
 
         try {
             $user = auth()->user();
@@ -163,6 +185,14 @@ class BookingController extends Controller
 
             $booking = $result['booking'];
             $rawToken = $result['raw_token'];
+
+            // Preserve raw token in session for duplicate idempotent submits within the same session
+            $tokenCacheKey = 'booking_raw_token_' . $booking->booking_code;
+            if ($rawToken) {
+                $request->session()->put($tokenCacheKey, $rawToken);
+            } else {
+                $rawToken = (string) $request->session()->get($tokenCacheKey, '');
+            }
 
             // Clear idempotency key from session
             $request->session()->forget('booking_idempotency_key');
@@ -274,6 +304,11 @@ class BookingController extends Controller
         if (! $booking) {
             return redirect()->route('booking.my')
                 ->with('error', 'Booking tidak ditemukan.');
+        }
+
+        // Allow valid temporary signed links from emails (e.g., payment confirmation, check-in reminder)
+        if (! $this->accessService->hasAccess($request, $booking) && $request->hasValidSignature()) {
+            $this->accessService->grantAccess($request, $booking);
         }
 
         // Check token-based access from URL query param

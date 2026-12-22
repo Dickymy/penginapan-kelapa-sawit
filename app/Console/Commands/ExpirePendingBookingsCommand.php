@@ -22,30 +22,11 @@ class ExpirePendingBookingsCommand extends Command
         $count = 0;
 
         foreach ($bookings as $booking) {
-            $expired = DB::transaction(function () use ($booking, $bookingService) {
-                // Re-fetch with lock
-                $locked = Booking::where('id', $booking->id)->lockForUpdate()->first();
+            if ($booking->payment_expires_at?->isFuture()) {
+                continue;
+            }
 
-                if (! $locked || $locked->status !== BookingStatus::PendingPayment) {
-                    return false;
-                }
-
-                if ($locked->payment_expires_at->isFuture()) {
-                    return false;
-                }
-
-                $bookingService->expirePendingBooking($locked);
-
-                // Release reserved promotion quota
-                app(\App\Services\PromotionService::class)->releaseForBooking($locked);
-
-                // Reverse any redeemed loyalty points
-                app(\App\Services\LoyaltyPointService::class)->reverseRedemptionForBooking($locked);
-                
-                return true;
-            });
-
-            if ($expired) {
+            if ($bookingService->expirePendingBooking($booking)) {
                 $count++;
             }
         }

@@ -23,6 +23,8 @@ class Setting extends Model
         ];
     }
 
+    private const CACHE_MISSING = '__SETTING_MISSING__';
+
     /**
      * Get a setting value.
      */
@@ -30,15 +32,21 @@ class Setting extends Model
     {
         $cacheKey = "settings.{$group}.{$key}";
 
-        return Cache::remember($cacheKey, 3600, function () use ($group, $key, $default) {
-            $setting = static::where('group', $group)->where('key', $key)->first();
+        try {
+            $cached = Cache::remember($cacheKey, 3600, function () use ($group, $key) {
+                $setting = static::where('group', $group)->where('key', $key)->first();
 
-            if (! $setting) {
-                return $default;
-            }
+                if (! $setting) {
+                    return self::CACHE_MISSING;
+                }
 
-            return self::castValue($setting->value, $setting->type);
-        });
+                return self::castValue($setting->value, $setting->type);
+            });
+
+            return $cached === self::CACHE_MISSING ? $default : $cached;
+        } catch (\Throwable) {
+            return $default;
+        }
     }
 
     /**

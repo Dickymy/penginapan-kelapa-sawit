@@ -48,59 +48,37 @@
 @endphp
 
 @if($effectiveVariant === 'member')
-    <header class="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_12px_rgb(0,0,0,0.03)] px-5 py-5 sm:px-7 sm:py-6 relative overflow-hidden member-stagger">
-        <div class="absolute inset-y-0 left-0 w-1 bg-primary-700" aria-hidden="true"></div>
-
-        @if(!empty($trail))
-            <nav aria-label="Breadcrumb" class="mb-2.5" style="--stagger: 0;">
-                <ol class="breadcrumb-list flex flex-wrap items-center text-xs text-gray-500">
-                    @foreach($trail as $item)
-                        <li class="inline-flex items-center">
-                            @if($loop->last)
-                                <a href="{{ $item['url'] }}" aria-current="page" class="font-semibold text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 rounded-xs">
-                                    {{ $item['label'] }}
-                                </a>
-                            @else
-                                <a href="{{ $item['url'] }}" class="text-gray-500 hover:text-primary-700 hover:underline underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 rounded-xs">
-                                    {{ $item['label'] }}
-                                </a>
-                            @endif
-                        </li>
-                    @endforeach
-                </ol>
-            </nav>
+    <header class="space-y-1">
+        @if(count($trail) >= 3)
+            @php $parentCrumb = $trail[count($trail) - 2]; @endphp
+            <a href="{{ $parentCrumb['url'] }}"
+               class="inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-gray-900 py-1 -ml-1 px-1 rounded-md transition-colors">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                <span>{{ $parentCrumb['label'] }}</span>
+            </a>
         @endif
 
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4" style="--stagger: 1;">
-            <div class="min-w-0">
-                @if($eyebrow)
-                    <div class="flex items-center gap-2.5 mb-1.5">
-                        <span class="w-5 h-[1.5px] bg-earth-600 shrink-0 eyebrow-rule" aria-hidden="true"></span>
-                        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-earth-700">{{ $eyebrow }}</span>
-                    </div>
-                @endif
-
-                <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900 tracking-[-0.015em] leading-tight text-balance">
-                    {{ $title }}
-                </h1>
-
-                @if($subtitle)
-                    <p class="mt-1.5 text-sm sm:text-base text-gray-600 max-w-2xl leading-relaxed text-pretty">
-                        {{ $subtitle }}
-                    </p>
-                @endif
-
-                @if($meta)
-                    <p class="mt-2 text-xs text-gray-500">{{ $meta }}</p>
-                @endif
-            </div>
+        <div class="flex items-center justify-between gap-3">
+            <h1 class="font-display text-[22px] sm:text-2xl font-semibold text-gray-900 tracking-[-0.015em] leading-tight min-w-0">
+                {{ $title }}
+            </h1>
 
             @if(isset($actions) && trim((string) $actions) !== '')
-                <div class="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="shrink-0 flex items-center gap-2">
                     {{ $actions }}
                 </div>
             @endif
         </div>
+
+        @if($subtitle)
+            <p class="text-sm text-gray-600 max-w-2xl leading-relaxed">
+                {{ $subtitle }}
+            </p>
+        @endif
+
+        @if($meta)
+            <p class="text-xs text-gray-500">{{ $meta }}</p>
+        @endif
     </header>
 @elseif($effectiveVariant === 'image')
     {{-- Khusus Halaman Kamar (/kamar): Banner Foto Asli dengan Parallax Halus --}}

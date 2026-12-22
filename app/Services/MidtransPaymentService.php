@@ -41,9 +41,9 @@ class MidtransPaymentService
             throw new \RuntimeException('Batas waktu pembayaran telah berakhir.');
         }
 
-        // Find existing usable payment attempt
+        // Find existing usable payment attempt (unpaid/pending only — never reuse already-paid attempts)
         $existingPayment = $booking->payments()
-            ->whereNotIn('status', [PaymentStatus::Expired->value, PaymentStatus::Failed->value])
+            ->whereIn('status', [PaymentStatus::Unpaid->value, PaymentStatus::Pending->value])
             ->whereNotNull('snap_token')
             ->latest()
             ->first();
@@ -54,6 +54,22 @@ class MidtransPaymentService
                 'client_key' => config('midtrans.client_key'),
                 'payment' => $existingPayment,
             ];
+        }
+
+        // If an unpaid payment already exists without a snap_token (e.g., approved change-request price difference),
+        // tokenize that exact payment instead of creating a duplicate full-amount payment.
+        $pendingUntokenized = $booking->payments()
+            ->where('status', PaymentStatus::Unpaid->value)
+            ->whereNull('snap_token')
+            ->latest()
+            ->first();
+
+        if ($pendingUntokenized) {
+            $itemLabel = str_contains((string) $pendingUntokenized->provider_order_id, '-CHG-')
+                ? 'Selisih Perubahan Booking'
+                : substr($booking->room_type_name_snapshot . ' - ' . $booking->room_name_snapshot, 0, 50);
+
+            return $this->generateSnapTokenForPayment($pendingUntokenized, $booking, $itemLabel);
         }
 
         // Create new payment attempt
@@ -69,15 +85,28 @@ class MidtransPaymentService
             'status' => PaymentStatus::Unpaid->value,
         ]);
 
-        // Call Midtrans Snap API
-        $itemDetails = [
-            [
-                'id' => $booking->room_id,
-                'price' => $booking->price_per_night_snapshot,
-                'quantity' => $booking->nights,
-                'name' => substr($booking->room_type_name_snapshot . ' - ' . $booking->room_name_snapshot, 0, 50),
-            ],
-        ];
+        // Load snapshots so item_details sum ALWAYS equals gross_amount (even when RateOverrides apply)
+        $booking->loadMissing(['nightPrices', 'addons.addon']);
+
+        $itemDetails = [];
+        $nightPricesSum = $booking->nightPrices->sum('price');
+        if ($booking->nightPrices->isNotEmpty() && (int) $nightPricesSum === (int) $booking->subtotal) {
+            foreach ($booking->nightPrices as $index => $np) {
+                $itemDetails[] = [
+                    'id' => 'ROOM-' . $booking->room_id . '-N' . ($index + 1),
+                    'price' => (int) $np->price,
+                    'quantity' => 1,
+                    'name' => substr($booking->room_type_name_snapshot . ' (' . $np->date->format('d M') . ')', 0, 50),
+                ];
+            }
+        } else {
+            $itemDetails[] = [
+                'id' => (string) $booking->room_id,
+                'price' => (int) $booking->subtotal,
+                'quantity' => 1,
+                'name' => substr($booking->room_type_name_snapshot . ' - ' . $booking->room_name_snapshot . ' (' . $booking->nights . ' mlm)', 0, 50),
+            ];
+        }
 
         // Add addons to item details
         if ($booking->addons && $booking->addons->count() > 0) {
@@ -207,11 +236,13 @@ class MidtransPaymentService
     {
         $orderId = $payload['order_id'] ?? '';
         $transactionStatus = $payload['transaction_status'] ?? '';
+        $fraudStatus = $payload['fraud_status'] ?? '';
+        $statusCode = $payload['status_code'] ?? '';
         $grossAmount = $payload['gross_amount'] ?? '0';
         $transactionId = $payload['transaction_id'] ?? null;
 
-        // Generate deduplication key
-        $dedupKey = hash('sha256', $orderId . $transactionStatus . $grossAmount);
+        // Generate deduplication key (includes fraud_status & status_code so challenge -> accept isn't dropped)
+        $dedupKey = hash('sha256', implode('|', [$orderId, $transactionStatus, $fraudStatus, $statusCode, $grossAmount]));
 
         // Check if already processed
         $existing = PaymentWebhookEvent::where('provider', 'midtrans')
@@ -366,8 +397,8 @@ class MidtransPaymentService
             $payment = Payment::where('id', $payment->id)->lockForUpdate()->first();
             $booking = Booking::where('id', $payment->booking_id)->lockForUpdate()->first();
 
-            // Don't downgrade from paid to lesser status
-            if ($payment->status === PaymentStatus::Paid && $newStatus !== PaymentStatus::Refunded) {
+            // Don't downgrade a paid payment to a lesser non-refund status
+            if ($payment->status === PaymentStatus::Paid && ! in_array($newStatus, [PaymentStatus::Refunded, PaymentStatus::PartialRefund], true)) {
                 $event?->update(['processing_status' => 'ignored', 'processed_at' => now()]);
                 return;
             }
@@ -389,8 +420,16 @@ class MidtransPaymentService
                 $this->handlePaymentPaid($booking, $payment);
             }
 
-            // Update booking payment_status
-            $booking->update(['payment_status' => $newStatus->value]);
+            // Never downgrade booking payment_status from Paid/PartialRefund/Refunded because of an older expired/failed payment attempt
+            $bookingAlreadySettled = in_array($booking->payment_status, [
+                PaymentStatus::Paid,
+                PaymentStatus::PartialRefund,
+                PaymentStatus::Refunded,
+            ], true);
+
+            if (! $bookingAlreadySettled || in_array($newStatus, [PaymentStatus::Paid, PaymentStatus::PartialRefund, PaymentStatus::Refunded], true)) {
+                $booking->update(['payment_status' => $newStatus->value]);
+            }
 
             $event?->update(['processing_status' => 'processed', 'processed_at' => now()]);
         });
@@ -422,10 +461,38 @@ class MidtransPaymentService
             });
         } elseif ($booking->status === BookingStatus::Expired) {
             // Late payment: don't auto-confirm, flag for admin
+            $reason = 'late_payment_after_booking_expired';
             $booking->update([
                 'needs_attention' => true,
-                'attention_reason' => 'late_payment_after_booking_expired',
+                'attention_reason' => $reason,
             ]);
+
+            DB::afterCommit(function () use ($booking, $payment, $reason) {
+                app(EmailDispatcher::class)->sendToAdminsOnce(
+                    type: 'admin_late_payment',
+                    mailableFactory: fn () => new \App\Mail\AdminLatePaymentAlertMail($booking, $payment, $reason),
+                    baseDedupeKey: "admin_late_payment:booking:{$booking->id}:payment:{$payment->id}",
+                    booking: $booking,
+                    metadata: ['payment_id' => $payment->id, 'reason' => $reason],
+                );
+            });
+        } elseif ($booking->status === BookingStatus::Cancelled) {
+            // Late payment after cancellation: flag for admin refund/resolution
+            $reason = 'late_payment_after_booking_cancelled';
+            $booking->update([
+                'needs_attention' => true,
+                'attention_reason' => $reason,
+            ]);
+
+            DB::afterCommit(function () use ($booking, $payment, $reason) {
+                app(EmailDispatcher::class)->sendToAdminsOnce(
+                    type: 'admin_late_payment',
+                    mailableFactory: fn () => new \App\Mail\AdminLatePaymentAlertMail($booking, $payment, $reason),
+                    baseDedupeKey: "admin_late_payment:booking:{$booking->id}:payment:{$payment->id}",
+                    booking: $booking,
+                    metadata: ['payment_id' => $payment->id, 'reason' => $reason],
+                );
+            });
         }
     }
 }

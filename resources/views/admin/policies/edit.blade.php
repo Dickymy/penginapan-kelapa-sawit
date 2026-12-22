@@ -15,6 +15,9 @@
     </div>
 </div>
 
+@php
+    $defaultPolicyTemplate = \App\Support\PolicyFormatter::defaultTemplate();
+@endphp
 <form action="{{ route('admin.policies.update', $policy) }}" method="POST" 
       class="bg-white rounded-xl shadow-xs border border-gray-200 p-6 space-y-6"
       x-data="{
@@ -22,11 +25,11 @@
           activeTab: 'edit',
           insertTemplate() {
               if (confirm('Ganti konten dengan template standar yang sudah tersusun rapi?')) {
-                  this.content = 'Syarat dan Ketentuan Menginap\n1. Tamu wajib menunjukkan identitas asli (KTP/SIM/Paspor) saat check-in.\n2. Dilarang membawa senjata tajam, minuman keras, atau obat-obatan terlarang.\n3. Dilarang merokok di dalam kamar. Area merokok tersedia di luar kamar.\n4. Segala bentuk kerusakan atau kehilangan barang milik penginapan yang disebabkan oleh kelalaian tamu akan dikenakan biaya penggantian.\n\nKebijakan Pembatalan\n1. Pembatalan yang dilakukan H-1 sebelum tanggal check-in (maksimal pukul 14:00 WITA) akan dikenakan biaya 50% dari total tagihan.\n2. Pembatalan pada hari-H atau tamu tidak datang (no-show) akan dikenakan biaya 100%.\n\nKebijakan Privasi\nKami sangat menghargai privasi Anda. Data pribadi yang Anda berikan saat melakukan pemesanan (nama, nomor telepon, email) hanya akan digunakan untuk keperluan reservasi, komunikasi operasional, dan program loyalitas kami. Kami tidak akan menjual atau membagikan data Anda kepada pihak ketiga tanpa persetujuan Anda.';
+                  this.content = @js($defaultPolicyTemplate);
               }
           },
           insertSection() {
-              const title = prompt('Masukkan Judul Bagian Baru (contoh: Ketentuan Fasilitas & Kunci):');
+              const title = prompt('Masukkan judul bagian baru:');
               if (title) {
                   this.content += '\n\n' + title.trim() + '\n1. ';
               }
@@ -38,19 +41,19 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label for="policy_key" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Policy Key <span class="text-red-500">*</span></label>
-            <input type="text" name="policy_key" id="policy_key" value="{{ old('policy_key', $policy->policy_key) }}" required class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm">
+            <input type="text" name="policy_key" id="policy_key" value="{{ old('policy_key', $policy->policy_key) }}" placeholder="guest_policy" required class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm placeholder:text-gray-400">
             <x-form-error field="policy_key" />
         </div>
         <div>
             <label for="version" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Versi Kebijakan <span class="text-red-500">*</span></label>
-            <input type="text" name="version" id="version" value="{{ old('version', $policy->version) }}" required placeholder="Contoh: 3.1" class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm">
+            <input type="text" name="version" id="version" value="{{ old('version', $policy->version) }}" placeholder="1.0" required class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm placeholder:text-gray-400">
             <x-form-error field="version" />
         </div>
     </div>
 
     <div>
         <label for="title" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Judul Dokumen <span class="text-red-500">*</span></label>
-        <input type="text" name="title" id="title" value="{{ old('title', $policy->title) }}" required class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm">
+        <input type="text" name="title" id="title" value="{{ old('title', $policy->title) }}" placeholder="Judul dokumen kebijakan" required class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 text-sm placeholder:text-gray-400">
         <x-form-error field="title" />
     </div>
 
@@ -69,28 +72,27 @@
                 <button type="button" @click="activeTab = 'preview'" 
                         :class="activeTab === 'preview' ? 'bg-primary-50 text-primary-700 font-bold border-primary-200' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border-transparent'"
                         class="px-3 py-1 rounded-lg border transition cursor-pointer">
-                    Live Preview Rapi
+                    Pratinjau
                 </button>
             </div>
         </div>
 
         {{-- Toolbar Helpers --}}
         <div class="flex flex-wrap items-center gap-2 mb-2 p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs">
-            <span class="text-gray-400 font-semibold px-1">Bantuan Format:</span>
+            <span class="text-gray-400 font-semibold px-1">Format:</span>
             <button type="button" @click="insertSection()" class="px-2.5 py-1 bg-white hover:bg-gray-100 border border-gray-200 rounded-md text-gray-700 font-medium transition cursor-pointer">
-                + Sisipkan Judul Bagian
+                + Tambah Bagian
             </button>
             <button type="button" @click="insertTemplate()" class="px-2.5 py-1 bg-white hover:bg-gray-100 border border-gray-200 rounded-md text-gray-700 font-medium transition cursor-pointer">
-                &star; Gunakan Format Template Rapi
+                Gunakan Template
             </button>
-            <span class="text-gray-400 text-[11px] ml-auto hidden sm:inline">Tips: Cukup ketik judul bagian, diikuti poin nomor 1, 2, 3</span>
         </div>
 
         {{-- Editor Pane --}}
         <div x-show="activeTab === 'edit'">
-            <textarea name="content" id="content" rows="14" required 
+            <textarea name="content" id="content" rows="14" required placeholder="Tulis tata tertib check-in, check-out, pembayaran, dan pembatalan di sini"
                       x-model="content"
-                      class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 font-mono text-xs sm:text-sm leading-relaxed">{{ old('content', $policy->content) }}</textarea>
+                      class="w-full border-gray-300 rounded-lg shadow-2xs focus:ring-primary-500 focus:border-primary-500 font-mono text-xs sm:text-sm leading-relaxed placeholder:text-gray-400">{{ old('content', $policy->content) }}</textarea>
             <x-form-error field="content" />
         </div>
 
@@ -108,7 +110,7 @@
                         </template>
                         <template x-if="line.trim().match(/^(\d+)[\.\)]\s*(.*)/)">
                             <div class="flex items-start gap-2.5 text-xs text-gray-700 pl-1 py-1">
-                                <span class="w-5 h-5 rounded-full bg-primary-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5"
+                                <span class="w-5 h-5 rounded-full bg-primary-600 text-white font-bold flex items-center justify-center text-xs shrink-0 mt-0.5"
                                       x-text="line.trim().match(/^(\d+)[\.\)]/)[1]"></span>
                                 <span x-text="line.trim().replace(/^(\d+)[\.\)]\s*/, '')"></span>
                             </div>

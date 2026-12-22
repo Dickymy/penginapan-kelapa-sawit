@@ -5,26 +5,21 @@
 
 @section('content')
 @php
-    $mapHref = \App\Models\Setting::get('contact', 'map_link', '') ?: \App\Models\Setting::get('contact', 'map_url', '');
+    $tokoHargaUrl = \App\Support\TokoHargaUrl::url();
 @endphp
 
 <x-page-header
     variant="plain"
     eyebrow="Toko & Sekitar"
     title="Toko Sembako Arkhan"
-    subtitle="Penginapan Kelapa Sawit berdampingan langsung dengan toko sembako milik kami. Penuhi kebutuhan harian, camilan, minuman, hingga perlengkapan mandi tanpa harus pergi jauh."
+    subtitle="Tepat di sebelah penginapan ada Toko Sembako Arkhan. Air minum, mie instan, camilan, sampai perlengkapan mandi tinggal jalan kaki."
     :breadcrumbs="[['label' => 'Toko & Sekitar']]">
     <x-slot:actions>
-        @if($mapHref)
-            <a href="{{ $mapHref }}" target="_blank" rel="noopener noreferrer"
+        @if($tokoHargaUrl !== '')
+            <a href="{{ $tokoHargaUrl }}" target="_blank" rel="noopener noreferrer"
                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-semibold text-white bg-primary-600 rounded-xl hover:bg-primary-700 active:scale-[0.98] transition">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                <span>Lihat di Google Maps</span>
-            </a>
-        @else
-            <a href="{{ route('location') }}"
-               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-semibold text-gray-800 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 active:scale-[0.98] transition">
-                <span>Lihat Peta &amp; Lokasi</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                <span>Cek Harga Barang</span>
             </a>
         @endif
     </x-slot:actions>
@@ -33,6 +28,43 @@
 {{-- Content Grid --}}
 <div class="py-10 sm:py-14 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        @if($tokoHargaUrl !== '')
+        @php
+            $tokoQuickCats = ['Minuman', 'Makanan Ringan', 'Mie & Instan', 'Kopi & Teh', 'Beras', 'Bumbu Dapur', 'Sabun & Deterjen'];
+        @endphp
+        <section class="bg-sand-50/70 border border-sand-200 rounded-2xl p-5 sm:p-6 mb-10" aria-label="Cek harga Toko Sembako Arkhan">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold text-primary-700">
+                        Buka setiap hari, 07.00 &ndash; 22.00 WITA &middot; SP 2, Kota Bangun Darat
+                    </p>
+                    <h2 class="font-display text-xl sm:text-2xl font-semibold text-gray-900 mt-1">
+                        Daftar Harga Barang Toko Sembako Arkhan
+                    </h2>
+                    <p class="text-sm text-gray-600 mt-1.5 leading-relaxed max-w-2xl">
+                        Lihat harga eceran dan grosir tanpa perlu login. Harga di kasir bisa sedikit berbeda bila ada perubahan terbaru.
+                    </p>
+                </div>
+                <div class="shrink-0">
+                    <a href="{{ $tokoHargaUrl }}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition whitespace-nowrap">
+                        <span>Buka Daftar Harga</span>
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </a>
+                </div>
+            </div>
+            <div class="mt-4 pt-3.5 border-t border-sand-200 flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 sm:flex-wrap sm:overflow-visible">
+                <span class="text-xs font-medium text-gray-500 shrink-0 mr-0.5">Kategori:</span>
+                @foreach($tokoQuickCats as $kat)
+                    <a href="{{ \App\Support\TokoHargaUrl::url($kat) }}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-sand-200 text-gray-800 hover:border-primary-600 hover:bg-primary-50 hover:text-primary-800 active:scale-[0.98] transition whitespace-nowrap shrink-0">
+                        {{ $kat }}
+                    </a>
+                @endforeach
+            </div>
+        </section>
+        @endif
 
         <div class="mb-6 sm:mb-8 reveal-heading">
             <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">Katalog &amp; Area Sekitar</h2>
@@ -91,7 +123,7 @@
                                 </div>
 
                                 {{-- Image Area --}}
-                                <div class="relative overflow-hidden aspect-[4/3] bg-gradient-to-br from-primary-50 to-gray-100 flex items-center justify-center p-4">
+                                <div class="relative overflow-hidden aspect-[4/3] bg-sand-50 flex items-center justify-center p-4">
                                     @if($place->image)
                                         <x-lazy-image
                                             :src="$place->image_url"

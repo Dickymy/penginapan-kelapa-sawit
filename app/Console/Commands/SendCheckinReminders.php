@@ -2,52 +2,71 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\BookingStatus;
 use App\Mail\CheckinReminderMail;
 use App\Models\Booking;
+use App\Models\Setting;
+use App\Services\EmailDispatcher;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class SendCheckinReminders extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'booking:send-checkin-reminders';
+    protected $signature = 'booking:send-checkin-reminders {--scheduled : Patuhi jam pengiriman dari pengaturan admin}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
     protected $description = 'Mengirim email pengingat check-in untuk tamu yang akan tiba besok';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(EmailDispatcher $emailDispatcher): int
     {
-        $tomorrow = today()->addDay()->toDateString();
+        if (! $emailDispatcher->isTypeEnabled('checkin_reminder')) {
+            $this->info('Pengingat check-in sedang dinonaktifkan di pengaturan.');
 
-        $bookings = Booking::where('status', 'confirmed')
-            ->where('check_in', $tomorrow)
-            ->whereNotNull('guest_email')
-            ->whereNull('reminder_email_sent_at')
-            ->get();
+            return self::SUCCESS;
+        }
 
-        $count = 0;
-        foreach ($bookings as $booking) {
-            try {
-                Mail::to($booking->guest_email)->send(new CheckinReminderMail($booking));
-                $booking->update(['reminder_email_sent_at' => now()]);
-                $count++;
-            } catch (\Exception $e) {
-                Log::error("Gagal mengirim pengingat check-in (Booking ID: {$booking->id}): " . $e->getMessage());
+        if ($this->option('scheduled')) {
+            $targetTime = trim((string) Setting::get('email', 'checkin_reminder_time', '09:00')) ?: '09:00';
+            $nowWita = now()->timezone('Asia/Makassar')->format('H:i');
+
+            if ($nowWita < $targetTime) {
+                return self::SUCCESS;
             }
         }
 
-        $this->info("Berhasil mengirim {$count} email pengingat check-in.");
+        $tomorrow = now()->timezone('Asia/Makassar')->addDay()->toDateString();
+
+        $bookings = Booking::where('status', BookingStatus::Confirmed->value)
+            ->whereDate('check_in', $tomorrow)
+            ->whereNotNull('guest_email')
+            ->where('guest_email', '!=', '')
+            ->whereNull('reminder_email_sent_at')
+            ->whereNull('email_unsubscribed_at')
+            ->get();
+
+        $queued = 0;
+        foreach ($bookings as $booking) {
+            // Skip if booking was created less than 2 days before check-in (guest just booked)
+            $bookedDay = $booking->created_at?->copy()->timezone('Asia/Makassar')->startOfDay();
+            $checkInDay = $booking->check_in?->copy()->startOfDay();
+
+            if ($bookedDay && $checkInDay && $bookedDay->diffInDays($checkInDay, false) < 2) {
+                continue;
+            }
+
+            $log = $emailDispatcher->sendOnce(
+                type: 'checkin_reminder',
+                recipient: $booking->guest_email,
+                mailable: new CheckinReminderMail($booking),
+                dedupeKey: "checkin_reminder:booking:{$booking->id}",
+                booking: $booking,
+            );
+
+            if ($log !== null) {
+                $queued++;
+            }
+        }
+
+        $this->info("Berhasil menjadwalkan {$queued} email pengingat check-in.");
+
+        return self::SUCCESS;
     }
 }

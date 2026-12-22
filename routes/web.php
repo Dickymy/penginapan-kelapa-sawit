@@ -83,15 +83,23 @@ Route::get('/booking/{bookingCode}/konfirmasi', [BookingController::class, 'conf
 Route::get('/cek-booking', [BookingController::class, 'verifyForm'])->name('booking.verify.form');
 Route::post('/cek-booking', [BookingController::class, 'verifyAccess'])->name('booking.verify')->middleware('throttle:booking-verify');
 Route::get('/booking-saya', [BookingController::class, 'myBooking'])->name('booking.my');
-Route::get('/booking/{bookingCode}/detail', [BookingController::class, 'guestDetail'])->name('booking.guest.detail');
+Route::get('/booking/{bookingCode}/detail', [BookingController::class, 'guestDetail'])->name('booking.guest.detail')->middleware('throttle:guest-booking-access');
 
 // Payment
 Route::get('/booking/{bookingCode}/bayar', [PaymentController::class, 'pay'])->name('booking.pay')->middleware('throttle:payment-initiate');
-Route::post('/booking/{bookingCode}/simulate-payment', [PaymentController::class, 'simulate'])->name('booking.simulate-payment');
+if (! app()->isProduction() && ! config('midtrans.is_production')) {
+    Route::post('/booking/{bookingCode}/simulate-payment', [PaymentController::class, 'simulate'])->name('booking.simulate-payment');
+}
 Route::get('/booking/{bookingCode}/selesai', [PaymentController::class, 'finish'])->name('booking.finish');
 
 // Invoice
-Route::get('/booking/{bookingCode}/invoice', [\App\Http\Controllers\Public\InvoiceController::class, 'download'])->name('booking.invoice');
+Route::get('/booking/{bookingCode}/invoice', [\App\Http\Controllers\Public\InvoiceController::class, 'download'])->name('booking.invoice')->middleware('throttle:guest-booking-access');
+
+// One-click unsubscribe from non-essential booking emails (reminders & review requests)
+Route::match(['get', 'post'], '/email/berhenti/{bookingCode}', [\App\Http\Controllers\Public\EmailPreferenceController::class, 'unsubscribe'])
+    ->name('email.unsubscribe')
+    ->middleware(['signed', 'throttle:20,1'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
 
 // Google OAuth
 Route::get('/auth/google', [\App\Http\Controllers\Auth\GoogleController::class, 'redirect'])->name('auth.google');
@@ -110,16 +118,25 @@ Route::post('/webhook/midtrans', [MidtransWebhookController::class, 'handle'])
 */
 
 Route::middleware(['auth', 'verified'])->prefix('member')->name('member.')->group(function () {
-    Route::get('/dashboard', [MemberDashboardController::class, 'index'])->name('dashboard');
-    Route::get('/bookings', [\App\Http\Controllers\Member\BookingController::class, 'index'])->name('bookings.index');
+    Route::get('/dashboard', [MemberDashboardController::class, 'index'])->middleware('member.tab')->name('dashboard');
+    Route::get('/bookings', [\App\Http\Controllers\Member\BookingController::class, 'index'])->middleware('member.tab')->name('bookings.index');
     Route::get('/bookings/{booking}', [\App\Http\Controllers\Member\BookingController::class, 'show'])->name('bookings.show');
+    Route::get('/bookings/{booking}/calendar', [\App\Http\Controllers\Member\BookingController::class, 'calendar'])->name('bookings.calendar');
     Route::patch('/bookings/{booking}/cancel', [\App\Http\Controllers\Member\BookingController::class, 'cancel'])->name('bookings.cancel');
-    Route::get('/profile', [\App\Http\Controllers\Member\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile', [\App\Http\Controllers\Member\ProfileController::class, 'edit'])->middleware('member.tab')->name('profile.edit');
+    Route::get('/profile/personal', [\App\Http\Controllers\Member\ProfileController::class, 'personal'])->name('profile.personal');
+    Route::get('/profile/whatsapp', [\App\Http\Controllers\Member\ProfileController::class, 'whatsapp'])->name('profile.whatsapp');
+    Route::get('/profile/security', [\App\Http\Controllers\Member\ProfileController::class, 'security'])->name('profile.security');
+    Route::get('/profile/notifications', [\App\Http\Controllers\Member\ProfileController::class, 'notifications'])->name('profile.notifications');
+    Route::put('/profile/notifications', [\App\Http\Controllers\Member\ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
     Route::put('/profile', [\App\Http\Controllers\Member\ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/whatsapp', [\App\Http\Controllers\Member\ProfileController::class, 'updateWhatsapp'])->name('profile.update-whatsapp');
+    Route::put('/profile/security/password', [\App\Http\Controllers\Member\ProfileController::class, 'setPassword'])
+        ->name('profile.password.set')
+        ->middleware('throttle:6,1');
     Route::get('/claim', [\App\Http\Controllers\Member\ClaimController::class, 'index'])->name('claim.index');
-    Route::post('/claim/{booking}', [\App\Http\Controllers\Member\ClaimController::class, 'claim'])->name('claim.claim');
-    Route::get('/points', [\App\Http\Controllers\Member\PointController::class, 'index'])->name('points.index');
+    Route::post('/claim/{booking}', [\App\Http\Controllers\Member\ClaimController::class, 'claim'])->name('claim.claim')->middleware('throttle:member-claim');
+    Route::get('/points', [\App\Http\Controllers\Member\PointController::class, 'index'])->middleware('member.tab')->name('points.index');
     
     // Reviews
     Route::get('/reviews/create/{booking}', [\App\Http\Controllers\Member\ReviewController::class, 'create'])->name('reviews.create');
@@ -129,6 +146,7 @@ Route::middleware(['auth', 'verified'])->prefix('member')->name('member.')->grou
     Route::get('/bookings/{booking}/change', [\App\Http\Controllers\Member\BookingChangeRequestController::class, 'create'])->name('booking-changes.create');
     Route::post('/bookings/{booking}/change', [\App\Http\Controllers\Member\BookingChangeRequestController::class, 'store'])->name('booking-changes.store');
     Route::post('/bookings/{booking}/calculate-change', [\App\Http\Controllers\Member\BookingChangeRequestController::class, 'calculateChange'])->name('booking-changes.calculate');
+    Route::patch('/booking-changes/{bookingChangeRequest}/cancel', [\App\Http\Controllers\Member\BookingChangeRequestController::class, 'cancelPending'])->name('booking-changes.cancel');
     
     // Booking Cancellations
     Route::get('/bookings/{booking}/cancel-request', [\App\Http\Controllers\Member\BookingChangeRequestController::class, 'createCancel'])->name('booking-cancellations.create');
@@ -149,9 +167,29 @@ Route::prefix('admin')->name('admin.')->group(function () {
     });
 
     // Authenticated admin routes
-    Route::middleware('auth:admin')->group(function () {
+    Route::middleware(['auth:admin', 'admin.idle'])->group(function () {
         Route::post('/logout', [AdminLoginController::class, 'logout'])->name('logout');
+
+        // 2FA Setup & Challenge (accessible before 2FA is verified)
+        Route::get('/two-factor/setup', [\App\Http\Controllers\Admin\Auth\TwoFactorController::class, 'showSetup'])->name('two-factor.setup');
+        Route::post('/two-factor/setup', [\App\Http\Controllers\Admin\Auth\TwoFactorController::class, 'confirmSetup'])
+            ->middleware('throttle:admin-2fa')
+            ->name('two-factor.confirm');
+        Route::get('/two-factor/recovery-codes', [\App\Http\Controllers\Admin\Auth\TwoFactorController::class, 'showRecoveryCodes'])->name('two-factor.recovery-codes');
+        Route::get('/two-factor/challenge', [\App\Http\Controllers\Admin\Auth\TwoFactorController::class, 'showChallenge'])->name('two-factor.challenge');
+        Route::post('/two-factor/challenge', [\App\Http\Controllers\Admin\Auth\TwoFactorController::class, 'verifyChallenge'])
+            ->middleware('throttle:admin-2fa')
+            ->name('two-factor.verify');
+    });
+
+    // Fully verified admin routes (requires 2FA when enabled)
+    Route::middleware(['auth:admin', 'admin.idle', 'admin.2fa'])->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+        // Account Security
+        Route::get('/security', [\App\Http\Controllers\Admin\SecurityController::class, 'index'])->name('security.index');
+        Route::put('/security/password', [\App\Http\Controllers\Admin\SecurityController::class, 'updatePassword'])->name('security.password');
+        Route::post('/security/recovery-codes', [\App\Http\Controllers\Admin\SecurityController::class, 'regenerateRecoveryCodes'])->name('security.recovery-codes');
 
         // AJAX Upload
         Route::post('/upload/image', [\App\Http\Controllers\Admin\AdminUploadController::class, 'store'])->name('upload.image');
@@ -175,6 +213,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Settings
         Route::get('settings/{group}', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings/{group}', [SettingsController::class, 'update'])->name('settings.update');
+
+        // Email Logs, Resend, Test & Preview
+        Route::get('email-logs', [\App\Http\Controllers\Admin\EmailLogController::class, 'index'])->name('email-logs.index');
+        Route::post('email-logs/{emailLog}/resend', [\App\Http\Controllers\Admin\EmailLogController::class, 'resend'])->name('email-logs.resend');
+        Route::post('email-logs/send-test', [\App\Http\Controllers\Admin\EmailLogController::class, 'sendTest'])->name('email-logs.send-test')->middleware('throttle:5,5');
+        Route::get('email-logs/preview/{type}', [\App\Http\Controllers\Admin\EmailLogController::class, 'preview'])->name('email-logs.preview');
 
         // Policy Versions
         Route::resource('policies', PolicyVersionController::class)->except(['destroy']);

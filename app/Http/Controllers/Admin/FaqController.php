@@ -23,7 +23,11 @@ class FaqController extends Controller
 
     public function store(StoreFaqRequest $request)
     {
-        Faq::create($request->validated() + ['is_active' => $request->has('is_active')]);
+        $data = $request->validated();
+        $data['sort_order'] = $data['sort_order'] ?? 0;
+        $data['is_active'] = $request->boolean('is_active');
+
+        Faq::create($data);
         return redirect()->route('admin.faqs.index')->with('success', 'FAQ berhasil ditambahkan.');
     }
 
@@ -34,7 +38,11 @@ class FaqController extends Controller
 
     public function update(UpdateFaqRequest $request, Faq $faq)
     {
-        $faq->update($request->validated() + ['is_active' => $request->has('is_active')]);
+        $data = $request->validated();
+        $data['sort_order'] = $data['sort_order'] ?? 0;
+        $data['is_active'] = $request->boolean('is_active');
+
+        $faq->update($data);
         return redirect()->route('admin.faqs.index')->with('success', 'FAQ berhasil diperbarui.');
     }
 

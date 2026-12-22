@@ -3,7 +3,7 @@
 
 Terdapat pengajuan perubahan baru untuk booking dengan kode **{{ $changeRequest->booking->booking_code }}**.
 
-**Tamu:** {{ $changeRequest->user->name }}
+**Tamu:** {{ $changeRequest->user?->name ?? $changeRequest->booking?->guest_name ?? '-' }}
 **Tipe Perubahan:** {{ ucfirst(str_replace('_', ' ', $changeRequest->type)) }}
 **Waktu Pengajuan:** {{ $changeRequest->created_at->format('d M Y, H:i') }}
 
@@ -15,7 +15,7 @@ Terdapat pengajuan perubahan baru untuk booking dengan kode **{{ $changeRequest-
 - **Check-out:** {{ \Carbon\Carbon::parse($changeRequest->original_data['check_out'])->format('d M Y') }}
 @endif
 @if(isset($changeRequest->original_data['room_type_id']))
-- **Tipe Kamar:** {{ \App\Models\RoomType::find($changeRequest->original_data['room_type_id'])->name ?? '-' }}
+- **Tipe Kamar:** {{ \App\Models\RoomType::find($changeRequest->original_data['room_type_id'])?->name ?? '-' }}
 @endif
 @if(isset($changeRequest->original_data['guest_count']))
 - **Jumlah Tamu:** {{ $changeRequest->original_data['guest_count'] }} Orang
@@ -27,7 +27,7 @@ Terdapat pengajuan perubahan baru untuk booking dengan kode **{{ $changeRequest-
 - **Check-out:** {{ \Carbon\Carbon::parse($changeRequest->requested_data['check_out'])->format('d M Y') }}
 @endif
 @if(isset($changeRequest->requested_data['room_type_id']))
-- **Tipe Kamar:** {{ \App\Models\RoomType::find($changeRequest->requested_data['room_type_id'])->name ?? '-' }}
+- **Tipe Kamar:** {{ \App\Models\RoomType::find($changeRequest->requested_data['room_type_id'])?->name ?? '-' }}
 @endif
 @if(isset($changeRequest->requested_data['guest_count']))
 - **Jumlah Tamu:** {{ $changeRequest->requested_data['guest_count'] }} Orang

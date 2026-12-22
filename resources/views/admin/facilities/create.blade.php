@@ -13,13 +13,13 @@
 
     <div>
         <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nama <span class="text-red-500">*</span></label>
-        <input type="text" name="name" id="name" value="{{ old('name') }}" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="name" id="name" value="{{ old('name') }}" placeholder="Misal: AC, Wi-Fi, atau Parkir" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="name" />
     </div>
 
     <div>
         <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">Slug <span class="text-gray-400">(opsional)</span></label>
-        <input type="text" name="slug" id="slug" value="{{ old('slug') }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="slug" id="slug" value="{{ old('slug') }}" placeholder="Kosongkan untuk otomatis" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="slug" />
     </div>
 
@@ -31,7 +31,7 @@
 
     <div>
         <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
-        <textarea name="description" id="description" rows="3" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">{{ old('description') }}</textarea>
+        <textarea name="description" id="description" rows="3" placeholder="Keterangan singkat fasilitas (opsional)" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">{{ old('description') }}</textarea>
         <x-form-error field="description" />
     </div>
 

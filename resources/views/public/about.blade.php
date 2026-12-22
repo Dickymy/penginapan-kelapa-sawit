@@ -1,14 +1,14 @@
 @extends('layouts.public')
 
 @section('title', 'Tentang Kami — ' . $propertyName)
-@section('meta_description', 'Mengenal lebih dekat ' . $propertyName . ' di Kota Bangun II, Kutai Kartanegara — penginapan satu lantai yang tenang, bersih, dan nyaman untuk perjalanan dinas maupun keluarga.')
+@section('meta_description', 'Profil ' . $propertyName . ' di Gunung Kelambu, SP 2, Kota Bangun II — penginapan satu lantai yang bersih, tenang, dan dekat toko sembako.')
 
 @section('content')
 <x-page-header
     variant="plain"
     eyebrow="Profil Properti"
     :title="'Tentang ' . $propertyName"
-    subtitle="Tempat istirahat satu lantai yang tenang, bersih, dan mudah dijangkau di Kota Bangun II — melayani tamu perjalanan dinas, pekerja lapangan, maupun kunjungan keluarga."
+    subtitle="Penginapan satu lantai di Gunung Kelambu, SP 2, Kota Bangun II — tempat istirahat yang tenang untuk tamu dinas, pekerja lapangan, maupun keluarga."
     :breadcrumbs="[['label' => 'Tentang Kami']]"
 />
 
@@ -17,17 +17,17 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <div class="lg:col-span-7 space-y-4 text-sm sm:text-base text-gray-700 leading-relaxed text-pretty reveal-heading">
             <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900 mb-3">
-                Ruang Istirahat yang Bersahaja &amp; Terawat
+                Tempat Istirahat yang Tenang di Kota Bangun II
             </h2>
 
             @if(filled(trim((string) $content)))
                 <div>{!! nl2br(e($content)) !!}</div>
             @else
                 <p>
-                    Berlokasi di kawasan Kota Bangun II, Kabupaten Kutai Kartanegara, <strong class="text-gray-900 font-semibold">{{ $propertyName }}</strong> hadir sebagai penginapan praktis bagi tamu yang membutuhkan tempat beristirahat yang tenang setelah perjalanan jauh maupun aktivitas kerja seharian.
+                    Berlokasi di Gunung Kelambu, SP 2, Kota Bangun II, <strong class="text-gray-900 font-semibold">{{ $propertyName }}</strong> kami kelola sendiri sebagai tempat istirahat yang tenang setelah perjalanan jauh atau seharian bekerja.
                 </p>
                 <p>
-                    Seluruh kamar berada pada bangunan satu lantai sehingga mudah diakses tanpa tangga, berdampingan langsung dengan area parkir dan toko kebutuhan harian milik kami. Fokus kami sederhana: menjaga seprai serta kamar mandi tetap bersih, suasana malam tidak bising, dan staf resepsionis mudah dihubungi kapan saja.
+                    Semua kamar ada di bangunan satu lantai, jadi keluar-masuk gampang tanpa tangga dan berdampingan langsung dengan halaman parkir serta Toko Sembako Arkhan. Yang paling kami jaga sederhana: seprai dan kamar mandi selalu bersih, suasana malam tenang, dan resepsionis mudah dihubungi.
                 </p>
             @endif
         </div>
@@ -64,10 +64,10 @@
         <div class="max-w-xl mb-8 sm:mb-10 reveal-heading">
             <div class="flex items-center gap-2.5 mb-2">
                 <span class="w-5 h-px bg-earth-600" aria-hidden="true"></span>
-                <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Komitmen Kami</span>
+                <span class="text-xs font-semibold uppercase tracking-[0.14em] text-earth-700">Yang Kami Jaga</span>
             </div>
             <h2 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900">
-                Hal yang Selalu Kami Jaga
+                Sederhana, Asal Bikin Betah
             </h2>
         </div>
 
@@ -75,21 +75,21 @@
             <div class="pt-5 border-t-2 border-primary-700 reveal-card" style="--card-index: 0;">
                 <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mb-2">Suasana Tenang</h3>
                 <p class="text-sm sm:text-base text-gray-600 leading-relaxed text-pretty">
-                    Lingkungan penginapan satu lantai yang tertata rapi dan jauh dari kebisingan, mendukung kualitas tidur malam yang baik.
+                    Bangunan satu lantai yang tidak bising, pas buat benar-benar istirahat malam setelah perjalanan.
                 </p>
             </div>
 
             <div class="pt-5 border-t-2 border-primary-700 reveal-card" style="--card-index: 1;">
-                <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mb-2">Kamar Bersih &amp; Terawat</h3>
+                <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mb-2">Kamar Selalu Dibersihkan</h3>
                 <p class="text-sm sm:text-base text-gray-600 leading-relaxed text-pretty">
-                    Setiap kamar dibersihkan dan diperiksa secara rutin sebelum tamu check-in agar selalu segar dan siap ditempati.
+                    Seprai diganti dan kamar mandi dicek rapi sebelum tamu masuk.
                 </p>
             </div>
 
             <div class="pt-5 border-t-2 border-primary-700 reveal-card" style="--card-index: 2;">
-                <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mb-2">Tarif Jelas Sejak Awal</h3>
+                <h3 class="font-display text-lg sm:text-xl font-semibold text-gray-900 mb-2">Harga Terbuka</h3>
                 <p class="text-sm sm:text-base text-gray-600 leading-relaxed text-pretty">
-                    Harga kamar per malam tampil terbuka tanpa biaya tersembunyi, baik saat memesan lewat website maupun langsung di resepsionis.
+                    Tarif per malam jelas dari awal, tanpa biaya tambahan diam-diam, baik pesan lewat web maupun di resepsionis.
                 </p>
             </div>
         </div>
@@ -101,10 +101,10 @@
     <div class="bg-forest-900 rounded-2xl p-6 sm:p-10 lg:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div class="max-w-xl">
             <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white">
-                Rencanakan Jadwal Menginap Anda
+                Mau Cek Kamar Kosong?
             </h2>
             <p class="mt-2 text-sm sm:text-base text-sand-200 leading-relaxed text-pretty">
-                Cek ketersediaan tipe kamar secara langsung atau hubungi staf kami bila memiliki pertanyaan sebelum tiba di Kota Bangun II.
+                Lihat pilihan kamar yang tersedia atau langsung chat resepsionis kalau ada yang ingin ditanyakan sebelum berangkat ke Kota Bangun II.
             </p>
         </div>
         <div class="flex flex-col sm:flex-row gap-3 shrink-0">

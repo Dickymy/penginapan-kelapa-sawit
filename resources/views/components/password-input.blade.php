@@ -5,7 +5,7 @@
     'name' => 'password',
     'label' => 'Kata Sandi',
     'id' => null,
-    'placeholder' => '',
+    'placeholder' => 'Masukkan kata sandi',
     'required' => false,
     'showHints' => false,
     'autocomplete' => 'current-password',
@@ -46,33 +46,7 @@ $fieldId = $id ?? $name;
     </div>
 
     @if($showHints)
-        <div class="mt-2 space-y-1">
-            <p class="text-xs text-gray-500 mb-1">Kata sandi harus memenuhi:</p>
-            <div class="flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" :class="value.length >= 8 ? 'text-green-500' : 'text-gray-300'" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                </svg>
-                <span class="text-xs" :class="value.length >= 8 ? 'text-green-700' : 'text-gray-500'">Minimal 8 karakter</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" :class="/[A-Z]/.test(value) ? 'text-green-500' : 'text-gray-300'" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                </svg>
-                <span class="text-xs" :class="/[A-Z]/.test(value) ? 'text-green-700' : 'text-gray-500'">Memiliki huruf besar</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" :class="/[a-z]/.test(value) ? 'text-green-500' : 'text-gray-300'" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                </svg>
-                <span class="text-xs" :class="/[a-z]/.test(value) ? 'text-green-700' : 'text-gray-500'">Memiliki huruf kecil</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" :class="/[0-9]/.test(value) ? 'text-green-500' : 'text-gray-300'" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                </svg>
-                <span class="text-xs" :class="/[0-9]/.test(value) ? 'text-green-700' : 'text-gray-500'">Memiliki angka</span>
-            </div>
-        </div>
+        <p class="mt-1.5 text-xs text-gray-500">Minimal 8 karakter, terdiri dari huruf besar, huruf kecil, dan angka.</p>
     @endif
 
     <x-form-error :field="$name" />

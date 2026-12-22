@@ -11,8 +11,8 @@ class ArrivalTimeSlots
      */
     public static function generate(): array
     {
-        $start = config('booking.check_in_time', '14:00');
-        $end = config('booking.latest_arrival_time', '23:30');
+        $start = StayTimes::earliestArrivalTime();
+        $end = StayTimes::latestArrivalTime();
 
         $slots = [];
         $current = \Carbon\Carbon::createFromFormat('H:i', $start);
@@ -20,12 +20,12 @@ class ArrivalTimeSlots
 
         while ($current->lte($endTime)) {
             $value = $current->format('H:i');
-            $slots[$value] = $value;
+            $slots[$value] = $value . ' WITA';
             $current->addMinutes(30);
         }
 
         // Add "unknown" option for guests who are not sure
-        $slots['unknown'] = 'Belum pasti — akan konfirmasi melalui WhatsApp';
+        $slots['unknown'] = 'Belum pasti — akan kabari lewat WhatsApp';
 
         return $slots;
     }

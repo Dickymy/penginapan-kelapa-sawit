@@ -24,4 +24,11 @@ yarn-error.log
 penginapan_kelapa_sawit
 *.rar
 *.zip
+*.sql
 /docs/midtrans-onboarding/
+/database baru/
+/index.nginx-debian.html
+/public/mikhmon/
+/public/galleries/
+/public/nearby-places/
+/public/room-images/

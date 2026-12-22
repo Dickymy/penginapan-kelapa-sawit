@@ -26,7 +26,7 @@
         ],
         BookingStatus::CheckedIn => [
             'label' => 'Sedang Menginap',
-            'description' => 'Selamat menikmati waktu menginap di Penginapan Kelapa Sawit.',
+            'description' => 'Selamat beristirahat di Penginapan Kelapa Sawit. Kabari resepsionis kalau ada yang dibutuhkan.',
             'color' => 'blue',
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>',
         ],
@@ -116,14 +116,17 @@
     </div>
 
     {{-- Primary CTA for different statuses --}}
+    @php $canDownloadInvoice = app(\App\Services\InvoiceService::class)->isEligible($booking); @endphp
     @if($booking->status === BookingStatus::Confirmed)
         <div class="flex flex-col sm:flex-row gap-3 mb-6">
+            @if($canDownloadInvoice)
             <a href="{{ route('booking.invoice', $booking->booking_code) }}"
                download="invoice-{{ $booking->booking_code }}.pdf"
                class="flex-1 min-h-[44px] inline-flex items-center justify-center px-5 py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 active:scale-[0.98] transition text-sm">
                 <svg class="w-4 h-4 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 Unduh Invoice (PDF)
             </a>
+            @endif
             <a href="{{ route('location') }}"
                class="flex-1 min-h-[44px] inline-flex items-center justify-center px-5 py-3 border border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 active:scale-[0.98] transition text-sm">
                 <svg class="w-4 h-4 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -138,7 +141,7 @@
                 Cari Kamar Lagi
             </a>
         </div>
-    @elseif($booking->status === BookingStatus::Completed || $booking->payment_status === PaymentStatus::Paid)
+    @elseif($canDownloadInvoice)
         <div class="mb-6">
             <a href="{{ route('booking.invoice', $booking->booking_code) }}"
                download="invoice-{{ $booking->booking_code }}.pdf"
@@ -165,12 +168,12 @@
                 <div class="min-w-0">
                     <p class="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Check-in</p>
                     <p class="font-semibold text-gray-900 text-sm">{{ $booking->check_in->translatedFormat('d M Y') }}</p>
-                    <p class="text-xs text-gray-500 mt-0.5">Mulai {{ config('booking.check_in_time', '14:00') }} WITA</p>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ \App\Support\StayTimes::checkInLabel() }}</p>
                 </div>
                 <div class="min-w-0">
                     <p class="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Check-out</p>
                     <p class="font-semibold text-gray-900 text-sm">{{ $booking->check_out->translatedFormat('d M Y') }}</p>
-                    <p class="text-xs text-gray-500 mt-0.5">Maks. {{ config('booking.check_out_time', '12:00') }} WITA</p>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ \App\Support\StayTimes::checkOutLabel() }}</p>
                 </div>
                 <div class="min-w-0">
                     <p class="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Tipe Kamar</p>
@@ -283,25 +286,39 @@
         </div>
     </div>
 
-    {{-- Share / Access Link --}}
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-6" x-data="{ copied: false }">
+    {{-- Share / Access Link (only shown when direct token URL is present; otherwise show booking code copy) --}}
+    @php
+        $hasAccessToken = filled(request()->query('access'));
+        $shareCopyText = $hasAccessToken
+            ? route('booking.guest.detail', ['bookingCode' => $booking->booking_code, 'access' => request()->query('access')])
+            : $booking->booking_code;
+    @endphp
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-6"
+         x-data="{ copied: false, copyValue: @js($shareCopyText) }">
         <div class="px-5 sm:px-6 py-4 flex items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-gray-900">Tautan Akses Booking</p>
-                <p class="text-xs text-gray-500 mt-0.5">Simpan tautan ini untuk membuka pesanan kapan saja.</p>
+                <p class="text-sm font-semibold text-gray-900">{{ $hasAccessToken ? 'Tautan Akses Booking' : 'Kode Booking Anda' }}</p>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    {{ $hasAccessToken ? 'Simpan tautan ini untuk membuka pesanan kapan saja.' : 'Gunakan kode booking & nomor WhatsApp Anda di halaman Booking Saya untuk membuka pesanan kembali.' }}
+                </p>
             </div>
             <button type="button"
                     @click="
-                        navigator.clipboard.writeText('{{ url()->full() }}');
-                        copied = true;
-                        setTimeout(() => copied = false, 2000);
-                        $dispatch('toast', { type: 'success', message: 'Tautan booking berhasil disalin' });
+                        window.pksCopyText(copyValue).then((ok) => {
+                            if (ok) {
+                                copied = true;
+                                setTimeout(() => copied = false, 2000);
+                                $dispatch('toast', { type: 'success', message: @js($hasAccessToken ? 'Tautan booking berhasil disalin' : 'Kode booking berhasil disalin') });
+                            } else {
+                                $dispatch('toast', { type: 'error', message: 'Gagal menyalin otomatis. Silakan salin secara manual.' });
+                            }
+                        });
                     "
                     class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl transition shrink-0 whitespace-nowrap cursor-pointer active:scale-[0.98]"
                     :class="copied ? 'text-green-800 bg-green-100' : 'text-primary-700 bg-primary-50 hover:bg-primary-100'">
                 <svg x-show="!copied" class="w-4 h-4 mr-1.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
                 <svg x-show="copied" x-cloak class="w-4 h-4 mr-1.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                <span x-text="copied ? 'Tersalin' : 'Salin Tautan'"></span>
+                <span x-text="copied ? 'Tersalin' : @js($hasAccessToken ? 'Salin Tautan' : 'Salin Kode')"></span>
             </button>
         </div>
     </div>

@@ -8,6 +8,7 @@ use App\Models\PolicyVersion;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Setting;
+use App\Support\StayTimes;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -53,7 +54,8 @@ class HomeController extends Controller
         $galleryPhotos = Gallery::active()->ordered()->take(8)->get();
 
         $nearbyPlaces = \App\Models\NearbyPlace::active()->ordered()->take(4)->get();
-        $checkInTime = Setting::get('booking', 'check_in_time', config('booking.check_in_time', '14:00'));
+        $checkInTime = StayTimes::checkInTime();
+        $checkOutTime = StayTimes::checkOutTime();
 
         return view('public.home', compact(
             'roomTypes',
@@ -71,7 +73,8 @@ class HomeController extends Controller
             'reviews',
             'faqs',
             'nearbyPlaces',
-            'checkInTime'
+            'checkInTime',
+            'checkOutTime'
         ));
     }
 }

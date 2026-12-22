@@ -32,7 +32,7 @@
 <form action="{{ route('admin.nearby-places.update', $nearbyPlace) }}" method="POST" enctype="multipart/form-data"
       class="pb-16 sm:pb-8"
       x-data="{ 
-          categoryVal: '{{ old('category', $nearbyPlace->category) }}',
+          categoryVal: @js((string) old('category', $nearbyPlace->category)),
           setCategory(cat) {
               this.categoryVal = cat;
               $refs.categoryInput.value = cat;
@@ -58,8 +58,8 @@
                     <label for="name" class="block text-sm font-semibold text-gray-800">
                         Nama Produk / Foto <span class="text-red-500">*</span>
                     </label>
-                    <input type="text" name="name" id="name" value="{{ old('name', $nearbyPlace->name) }}" required
-                           class="mt-1.5 block w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm">
+                    <input type="text" name="name" id="name" value="{{ old('name', $nearbyPlace->name) }}" placeholder="Misal: Air Mineral & Minuman Dingin" required
+                           class="mt-1.5 block w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm placeholder:text-gray-400">
                     @error('name') <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p> @enderror
                 </div>
 
@@ -77,43 +77,42 @@
                         <button type="button" @click="setCategory('Beras & Pokok')" 
                                 :class="categoryVal === 'Beras & Pokok' ? 'bg-emerald-600 text-white font-bold' : 'bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'"
                                 class="px-2.5 py-1 rounded-lg text-xs transition">
-                            🌾 Beras & Pokok
+                            Beras & Pokok
                         </button>
                         <button type="button" @click="setCategory('Minyak & Bumbu')" 
                                 :class="categoryVal === 'Minyak & Bumbu' ? 'bg-emerald-600 text-white font-bold' : 'bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'"
                                 class="px-2.5 py-1 rounded-lg text-xs transition">
-                            🍳 Minyak & Bumbu
+                            Minyak & Bumbu
                         </button>
                         <button type="button" @click="setCategory('Minuman')" 
                                 :class="categoryVal === 'Minuman' ? 'bg-emerald-600 text-white font-bold' : 'bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'"
                                 class="px-2.5 py-1 rounded-lg text-xs transition">
-                            🥤 Minuman & Kopi
+                            Minuman & Kopi
                         </button>
                         <button type="button" @click="setCategory('Snack & Makanan Ringan')" 
                                 :class="categoryVal === 'Snack & Makanan Ringan' ? 'bg-emerald-600 text-white font-bold' : 'bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'"
                                 class="px-2.5 py-1 rounded-lg text-xs transition">
-                            🍪 Snack & Biskuit
+                            Snack & Biskuit
                         </button>
                         <button type="button" @click="setCategory('Perlengkapan Mandi')" 
                                 :class="categoryVal === 'Perlengkapan Mandi' ? 'bg-emerald-600 text-white font-bold' : 'bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'"
                                 class="px-2.5 py-1 rounded-lg text-xs transition">
-                            🧼 Sabun & Mandi
+                            Sabun & Mandi
                         </button>
                         <button type="button" @click="setCategory('Gas & Galon')" 
                                 :class="categoryVal === 'Gas & Galon' ? 'bg-emerald-600 text-white font-bold' : 'bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'"
                                 class="px-2.5 py-1 rounded-lg text-xs transition">
-                            ⚡ Gas & Galon
+                            Gas & Galon
                         </button>
                         <button type="button" @click="setCategory('Foto Toko & Etalase')" 
                                 :class="categoryVal === 'Foto Toko & Etalase' ? 'bg-emerald-600 text-white font-bold' : 'bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'"
                                 class="px-2.5 py-1 rounded-lg text-xs transition">
-                            🏪 Foto Toko
+                            Foto Toko
                         </button>
                     </div>
 
-                    <input type="text" name="category" id="category" x-ref="categoryInput" x-model="categoryVal" required
-                           placeholder="Contoh: Beras & Pokok, Minuman, Snack, Perlengkapan Mandi..."
-                           class="block w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm">
+                    <input type="text" name="category" id="category" x-ref="categoryInput" x-model="categoryVal" placeholder="Pilih dari tombol di atas atau ketik kategori" required
+                           class="block w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm placeholder:text-gray-400">
                     @error('category') <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p> @enderror
                 </div>
 
@@ -126,11 +125,9 @@
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                         </div>
-                        <input type="text" name="distance" id="distance" value="{{ old('distance', $nearbyPlace->distance) }}" 
-                               placeholder="Contoh: Rp 14.500 / kg atau Kemasan 1000ml"
-                               class="block w-full pl-10 rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm">
+                        <input type="text" name="distance" id="distance" value="{{ old('distance', $nearbyPlace->distance) }}" placeholder="Misal: Mulai Rp5.000"
+                               class="block w-full pl-10 rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm placeholder:text-gray-400">
                     </div>
-                    <p class="mt-1 text-xs text-gray-400">Informasi ini akan ditampilkan sebagai label harga atau info ukuran pada katalog.</p>
                     @error('distance') <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p> @enderror
                 </div>
 
@@ -139,9 +136,8 @@
                     <label for="description" class="block text-sm font-semibold text-gray-800">
                         Deskripsi Singkat (Opsional)
                     </label>
-                    <textarea name="description" id="description" rows="3"
-                              placeholder="Deskripsi singkat mengenai produk, stok, atau catatan tambahan..."
-                              class="mt-1.5 block w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm">{{ old('description', $nearbyPlace->description) }}</textarea>
+                    <textarea name="description" id="description" rows="3" placeholder="Keterangan singkat produk atau barang yang tersedia"
+                              class="mt-1.5 block w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm placeholder:text-gray-400">{{ old('description', $nearbyPlace->description) }}</textarea>
                     @error('description') <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p> @enderror
                 </div>
 
@@ -183,7 +179,6 @@
                         <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         Foto Produk / Toko
                     </h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Sistem secara otomatis mengompres foto baru ke WebP hemat ukuran.</p>
                 </div>
 
                 {{-- Current Active Photo (If available) --}}
@@ -213,20 +208,9 @@
                         :variants="false" 
                         :max-size-mb="15" 
                         label="Ganti dengan Foto Baru (Opsional)"
-                        hint="Maksimal 15MB. Format: JPG, PNG, WEBP. Biarkan kosong jika tidak ingin mengganti foto saat ini." />
+                        hint="Maksimal 15 MB. Biarkan kosong jika tidak ingin mengganti foto." />
                     
                     @error('image') <p class="text-xs text-red-600 font-medium">{{ $message }}</p> @enderror
-                </div>
-
-                {{-- Informational Box --}}
-                <div class="p-3.5 bg-emerald-50/70 border border-emerald-100 rounded-xl text-xs text-emerald-900 space-y-1.5">
-                    <div class="flex items-center gap-1.5 font-bold text-emerald-800">
-                        <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Fitur Optimasi Otomatis
-                    </div>
-                    <p class="text-[11px] text-emerald-700 leading-relaxed">
-                        Foto baru akan otomatis dikompres di browser dan server. Jika Anda tidak memilih foto baru, foto yang lama akan tetap dipertahankan.
-                    </p>
                 </div>
 
                 {{-- Action Buttons --}}

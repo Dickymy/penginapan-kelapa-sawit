@@ -15,7 +15,7 @@ class SetCacheHeaders
     {
         $response = $next($request);
 
-        if ($response instanceof \Illuminate\Http\Response || $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse) {
+        if ($response->isSuccessful() && ($response instanceof \Illuminate\Http\Response || $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse)) {
             // Apply 1-year cache to static image routes if served via Laravel
             if ($request->is('storage/*') || $request->is('images/*')) {
                 $response->headers->set('Cache-Control', 'public, max-age=31536000, immutable');

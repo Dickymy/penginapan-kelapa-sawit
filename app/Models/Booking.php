@@ -42,10 +42,12 @@ class Booking extends Model
             'cancelled_at' => 'datetime',
             'needs_attention' => 'boolean',
             'confirmation_email_sent_at' => 'datetime',
+            'payment_reminder_email_sent_at' => 'datetime',
             'payment_email_sent_at' => 'datetime',
             'reminder_email_sent_at' => 'datetime',
             'checkout_email_sent_at' => 'datetime',
             'cancellation_email_sent_at' => 'datetime',
+            'email_unsubscribed_at' => 'datetime',
         ];
     }
 
@@ -94,6 +96,11 @@ class Booking extends Model
     public function addons(): HasMany
     {
         return $this->hasMany(BookingAddon::class);
+    }
+
+    public function emailLogs(): HasMany
+    {
+        return $this->hasMany(EmailLog::class)->latest();
     }
 
     // Accessors

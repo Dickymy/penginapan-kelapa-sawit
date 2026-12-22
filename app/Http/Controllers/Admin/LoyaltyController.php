@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\LoyaltyTransactionType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AdjustLoyaltyPointsRequest;
 use App\Models\AuditLog;
 use App\Models\LoyaltyTransaction;
 use App\Models\User;
@@ -20,6 +22,10 @@ class LoyaltyController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->input('search', ''));
+        $filter = (string) $request->input('filter', 'all');
+        if (! in_array($filter, ['all', 'has_balance'], true)) {
+            $filter = 'all';
+        }
 
         $query = User::query();
         if ($search !== '') {
@@ -31,33 +37,71 @@ class LoyaltyController extends Controller
             });
         }
 
+        if ($filter === 'has_balance') {
+            $query->where('loyalty_balance_cache', '>', 0);
+        }
+
         $users = $query
             ->orderByDesc('loyalty_balance_cache')
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.loyalty.index', compact('users', 'search'));
+        $activeLotTypes = [
+            LoyaltyTransactionType::Earn->value,
+            LoyaltyTransactionType::Adjustment->value,
+            LoyaltyTransactionType::Reversal->value,
+        ];
+
+        $totalActivePoints = (int) LoyaltyTransaction::where('remaining_points', '>', 0)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->whereIn('type', $activeLotTypes)
+            ->sum('remaining_points');
+
+        $redeemedThisMonth = (int) abs(LoyaltyTransaction::where('type', LoyaltyTransactionType::Redeem->value)
+            ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->sum('points'));
+
+        $expiringSoonPoints = (int) LoyaltyTransaction::where('remaining_points', '>', 0)
+            ->whereNotNull('expires_at')
+            ->whereBetween('expires_at', [now(), now()->copy()->addDays(30)])
+            ->whereIn('type', $activeLotTypes)
+            ->sum('remaining_points');
+
+        $loyaltyRules = $this->loyaltyService->getRules();
+
+        return view('admin.loyalty.index', compact(
+            'users',
+            'search',
+            'filter',
+            'totalActivePoints',
+            'redeemedThisMonth',
+            'expiringSoonPoints',
+            'loyaltyRules',
+        ));
     }
 
     public function show(User $user): View
     {
+        $this->loyaltyService->expirePointsForUser($user);
+
         $transactions = LoyaltyTransaction::where('user_id', $user->id)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(30);
 
         $balance = $this->loyaltyService->getBalance($user);
+        $loyaltyRules = $this->loyaltyService->getRules();
 
-        return view('admin.loyalty.show', compact('user', 'transactions', 'balance'));
+        return view('admin.loyalty.show', compact('user', 'transactions', 'balance', 'loyaltyRules'));
     }
 
-    public function adjust(Request $request, User $user): RedirectResponse
+    public function adjust(AdjustLoyaltyPointsRequest $request, User $user): RedirectResponse
     {
-        $validated = $request->validate([
-            'points' => 'required|integer|not_in:0',
-            'reason' => 'required|string|max:255',
-        ]);
+        $validated = $request->validated();
 
         $admin = $request->user('admin');
         $pointsBefore = $this->loyaltyService->getBalance($user);

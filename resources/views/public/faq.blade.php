@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
 @section('title', 'FAQ — Pertanyaan yang Sering Diajukan — Penginapan Kelapa Sawit')
-@section('meta_description', 'Temukan jawaban atas pertanyaan yang sering diajukan mengenai pemesanan, fasilitas, pembayaran, dan kebijakan di Penginapan Kelapa Sawit, Kota Bangun II.')
+@section('meta_description', 'Jawaban singkat soal cara pesan kamar, jam check-in, fasilitas, dan pembayaran di Penginapan Kelapa Sawit, Kota Bangun II.')
 
 @section('content')
 @php
@@ -24,9 +24,9 @@
 
 <x-page-header
     variant="plain"
-    eyebrow="Pusat Informasi"
-    title="Pertanyaan yang Sering Diajukan"
-    subtitle="Penjelasan singkat seputar pemesanan kamar, waktu check-in dan check-out, fasilitas, hingga metode pembayaran."
+    eyebrow="Tanya Jawab"
+    title="Pertanyaan yang Sering Ditanyakan"
+    subtitle="Info singkat seputar cara pesan kamar, jam check-in dan check-out, fasilitas, sampai metode pembayaran."
     :breadcrumbs="[['label' => 'FAQ']]"
 />
 
@@ -124,9 +124,9 @@
         {{-- Still have questions CTA Box --}}
         <div class="bg-forest-900 rounded-2xl p-5 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-5 reveal-calm">
             <div class="text-center sm:text-left">
-                <h2 class="font-display text-lg sm:text-xl font-semibold">Belum Menemukan Jawaban yang Dicari?</h2>
+                <h2 class="font-display text-lg sm:text-xl font-semibold">Masih Ada yang Mau Ditanyakan?</h2>
                 <p class="text-sm text-sand-200 mt-1 max-w-md leading-relaxed text-pretty">
-                    Hubungi resepsionis kami untuk menanyakan ketersediaan kamar atau kebutuhan khusus rencana menginap Anda.
+                    Langsung chat resepsionis kalau mau cek kamar kosong atau ada keperluan khusus saat menginap.
                 </p>
             </div>
             <div class="w-full sm:w-auto shrink-0">

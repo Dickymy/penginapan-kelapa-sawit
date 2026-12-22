@@ -4,7 +4,12 @@
 @section('page-title', 'Kalender Ketersediaan')
 
 @section('content')
-<div x-data="calendarApp()" x-init="init()" class="space-y-6">
+<div x-data="calendarApp()" class="space-y-6">
+    {{-- Error Banner --}}
+    <div x-show="fetchError" x-cloak role="alert" class="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3">
+        <span x-text="fetchError"></span>
+        <button type="button" @click="fetchData()" class="px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 text-xs font-semibold shrink-0 cursor-pointer">Muat Ulang</button>
+    </div>
 
     {{-- Top Control Card --}}
     <div class="bg-white rounded-2xl shadow-xs border border-gray-200/90 p-4 sm:p-6 space-y-4">
@@ -26,7 +31,7 @@
                         class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer whitespace-nowrap">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                     <span>Agenda Harian</span>
-                    <span class="text-[10px] px-1 py-0.2 bg-primary-50 text-primary-700 rounded-full font-bold sm:hidden">Mudah</span>
+                    <span class="text-xs px-1 py-0.2 bg-primary-50 text-primary-700 rounded-full font-bold sm:hidden">Mudah</span>
                 </button>
                 <button type="button" 
                         @click="setViewMode('week')"
@@ -123,7 +128,7 @@
 
         {{-- Color Legends --}}
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-gray-100 text-xs">
-            <span class="text-gray-400 font-bold uppercase tracking-wider text-[10px]">Keterangan:</span>
+            <span class="text-gray-400 font-bold uppercase tracking-wider text-xs">Keterangan:</span>
             <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span class="text-gray-700 font-medium">Tersedia (Kosong)</span></div>
             <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span><span class="text-gray-700 font-medium">Checked-in</span></div>
             <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-green-600"></span><span class="text-gray-700 font-medium">Confirmed</span></div>
@@ -294,7 +299,7 @@
                                     {{-- If Booking on Day --}}
                                     <template x-if="getRoomBookingOnDate(room.id, day.date)">
                                         <a :href="'/admin/bookings/' + getRoomBookingOnDate(room.id, day.date).id"
-                                           class="w-full h-10 rounded-lg p-1.5 text-[10px] font-bold text-white shadow-2xs truncate flex flex-col justify-center transition hover:opacity-90"
+                                           class="w-full h-10 rounded-lg p-1.5 text-xs font-bold text-white shadow-2xs truncate flex flex-col justify-center transition hover:opacity-90"
                                            :class="getBookingColorClass(getRoomBookingOnDate(room.id, day.date).status)"
                                            :title="getRoomBookingOnDate(room.id, day.date).guest_name + ' (' + getRoomBookingOnDate(room.id, day.date).status_label + ')'">
                                             <span class="truncate leading-tight" x-text="getRoomBookingOnDate(room.id, day.date).guest_name"></span>
@@ -303,7 +308,7 @@
 
                                     {{-- If Block on Day --}}
                                     <template x-if="!getRoomBookingOnDate(room.id, day.date) && getRoomBlockOnDate(room.id, day.date)">
-                                        <div class="w-full h-10 rounded-lg p-1 text-[10px] text-gray-700 bg-gray-200 diagonal-stripes border border-gray-300 truncate flex items-center justify-center font-bold"
+                                        <div class="w-full h-10 rounded-lg p-1 text-xs text-gray-700 bg-gray-200 diagonal-stripes border border-gray-300 truncate flex items-center justify-center font-bold"
                                              :title="getRoomBlockOnDate(room.id, day.date).reason">
                                             <span class="truncate bg-white/80 px-1 rounded">Blokir</span>
                                         </div>
@@ -418,6 +423,7 @@
     const initCalendarApp = () => {
         Alpine.data('calendarApp', () => ({
             loading: true,
+            fetchError: '',
             viewMode: window.innerWidth < 768 ? 'agenda' : 'month',
             currentDate: new Date(),
             selectedRoomTypeId: 'all',
@@ -595,6 +601,7 @@
 
             async fetchData() {
                 this.loading = true;
+                this.fetchError = '';
                 try {
                     // Fetch spanning 3 months around currentDate to cover week / agenda smooth navigation
                     const y = this.currentDate.getFullYear();
@@ -602,8 +609,17 @@
                     const start = formatDateStr(new Date(y, m - 1, 1));
                     const end = formatDateStr(new Date(y, m + 2, 0));
 
-                    const response = await fetch(`/admin/calendar/data?start_date=${start}&end_date=${end}`);
-                    if (!response.ok) throw new Error('Network error');
+                    const response = await fetch(`/admin/calendar/data?start_date=${start}&end_date=${end}`, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    if (response.status === 401 || response.status === 403) {
+                        window.location.href = @js(route('admin.login'));
+                        return;
+                    }
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
                     const data = await response.json();
                     
                     this.rooms = data.rooms || [];
@@ -611,6 +627,7 @@
                     this.roomBlocks = data.room_blocks || [];
                 } catch (err) {
                     console.error('Calendar data error:', err);
+                    this.fetchError = 'Gagal memuat data kalender. Periksa koneksi Anda lalu coba lagi.';
                 } finally {
                     this.loading = false;
                 }

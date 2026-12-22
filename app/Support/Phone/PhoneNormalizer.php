@@ -21,6 +21,10 @@ class PhoneNormalizer
         // Remove all non-digit characters
         $digits = preg_replace('/\D/', '', $phone);
 
+        if ($digits === '' || $digits === null) {
+            return null;
+        }
+
         // Replace leading 0 with 62
         if (str_starts_with($digits, '0')) {
             $digits = '62' . substr($digits, 1);

@@ -31,7 +31,11 @@ class NearbyPlaceController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('image')) {
-            $data['image'] = $imageUploadService->upload($request->file('image'), 'nearby-places');
+            try {
+                $data['image'] = $imageUploadService->upload($request->file('image'), 'nearby-places');
+            } catch (\InvalidArgumentException $e) {
+                return back()->withInput()->withErrors(['image' => $e->getMessage()]);
+            }
         } elseif ($request->filled('image')) {
             $data['image'] = $request->input('image');
         }
@@ -58,8 +62,12 @@ class NearbyPlaceController extends Controller
         $hasNewImage = false;
 
         if ($request->hasFile('image')) {
-            $data['image'] = $imageUploadService->upload($request->file('image'), 'nearby-places');
-            $hasNewImage = true;
+            try {
+                $data['image'] = $imageUploadService->upload($request->file('image'), 'nearby-places');
+                $hasNewImage = true;
+            } catch (\InvalidArgumentException $e) {
+                return back()->withInput()->withErrors(['image' => $e->getMessage()]);
+            }
         } elseif ($request->filled('image')) {
             $data['image'] = $request->input('image');
             $hasNewImage = ($data['image'] !== $oldImage);

@@ -13,25 +13,25 @@
 
     <div>
         <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nama <span class="text-red-500">*</span></label>
-        <input type="text" name="name" id="name" value="{{ old('name') }}" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="name" id="name" value="{{ old('name') }}" placeholder="Misal: King Bed - Tipe A" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="name" />
     </div>
 
     <div>
         <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">Slug <span class="text-gray-400">(opsional, auto-generate)</span></label>
-        <input type="text" name="slug" id="slug" value="{{ old('slug') }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="slug" id="slug" value="{{ old('slug') }}" placeholder="Kosongkan untuk otomatis dari nama" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="slug" />
     </div>
 
     <div>
         <label for="short_description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi Singkat</label>
-        <input type="text" name="short_description" id="short_description" value="{{ old('short_description') }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+        <input type="text" name="short_description" id="short_description" value="{{ old('short_description') }}" placeholder="Ringkasan 1 kalimat untuk daftar kamar" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
         <x-form-error field="short_description" />
     </div>
 
     <div>
         <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
-        <textarea name="description" id="description" rows="4" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">{{ old('description') }}</textarea>
+        <textarea name="description" id="description" rows="4" placeholder="Jelaskan kondisi kamar, tempat tidur, dan kamar mandi" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">{{ old('description') }}</textarea>
         <x-form-error field="description" />
     </div>
 
@@ -56,7 +56,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label for="base_price" class="block text-sm font-medium text-gray-700 mb-1">Harga per Malam (Rp) <span class="text-red-500">*</span></label>
-            <input type="number" name="base_price" id="base_price" value="{{ old('base_price') }}" min="0" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
+            <input type="number" name="base_price" id="base_price" value="{{ old('base_price') }}" min="0" placeholder="Misal: 150000" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500 placeholder:text-gray-400">
             <x-form-error field="base_price" />
         </div>
         <div>
